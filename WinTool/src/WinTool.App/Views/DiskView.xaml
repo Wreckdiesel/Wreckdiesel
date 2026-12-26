@@ -1,0 +1,105 @@
+<UserControl x:Class="WinTool.App.Views.DiskView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Disk" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,4"/>
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="#52606D" Margin="0,0,0,12"
+                   Text="Scan junk, duplicates, large files, and folder layout. Every delete, move, or TRIM shows a preview and waits for confirmation."/>
+        <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#52606D"/>
+        <TabControl>
+            <TabItem Header="Scan and clean">
+                <DockPanel Margin="8">
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Scan junk" Style="{StaticResource PrimaryButton}" Click="ScanJunk_Click"/>
+                        <Button Content="Clean selected" Style="{StaticResource DangerButton}" Click="CleanJunk_Click"/>
+                    </StackPanel>
+                    <DataGrid x:Name="JunkGrid" SelectionMode="Extended">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Folder" Binding="{Binding RootName}" Width="160"/>
+                            <DataGridTextColumn Header="Path" Binding="{Binding Path}" Width="*"/>
+                            <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="100"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Duplicates">
+                <DockPanel Margin="8">
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Choose folder" Style="{StaticResource SecondaryButton}" Click="ChooseDuplicateFolder_Click"/>
+                        <TextBox x:Name="DuplicateFolderBox" Width="360" Margin="0,0,8,0" VerticalContentAlignment="Center"/>
+                        <Button Content="Find duplicates" Style="{StaticResource PrimaryButton}" Click="FindDuplicates_Click"/>
+                        <Button Content="Delete extra copies" Style="{StaticResource DangerButton}" Click="DeleteDuplicates_Click"/>
+                    </StackPanel>
+                    <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" Foreground="#52606D"
+                               Text="The first path in each group is kept. Select extra copies to delete."/>
+                    <DataGrid x:Name="DuplicateGrid" SelectionMode="Extended" IsReadOnly="False">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Keep / copies" Binding="{Binding GroupLabel}" Width="180"/>
+                            <DataGridTextColumn Header="Path" Binding="{Binding Path}" Width="*"/>
+                            <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="100"/>
+                            <DataGridCheckBoxColumn Header="Delete" Binding="{Binding MarkedForDelete}" Width="70" IsReadOnly="False"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Organize">
+                <DockPanel Margin="8">
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Choose folder" Style="{StaticResource SecondaryButton}" Click="ChooseOrganizeFolder_Click"/>
+                        <TextBox x:Name="OrganizeFolderBox" Width="360" Margin="0,0,8,0" VerticalContentAlignment="Center"/>
+                        <Button Content="Preview" Style="{StaticResource PrimaryButton}" Click="PreviewOrganize_Click"/>
+                        <Button Content="Organize" Style="{StaticResource DangerButton}" Click="Organize_Click"/>
+                    </StackPanel>
+                    <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" Foreground="#52606D"
+                               Text="Moves files in the selected folder into type folders such as Images and Documents. Subfolders are left alone."/>
+                    <DataGrid x:Name="OrganizeGrid">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="120"/>
+                            <DataGridTextColumn Header="From" Binding="{Binding SourcePath}" Width="*"/>
+                            <DataGridTextColumn Header="To" Binding="{Binding DestinationPath}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Large files">
+                <DockPanel Margin="8">
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Choose folder" Style="{StaticResource SecondaryButton}" Click="ChooseLargeFolder_Click"/>
+                        <TextBox x:Name="LargeFolderBox" Width="320" Margin="0,0,8,0" VerticalContentAlignment="Center"/>
+                        <TextBlock Text="Min MB" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBox x:Name="LargeMinMbBox" Width="60" Text="100" Margin="0,0,8,0" VerticalContentAlignment="Center"/>
+                        <Button Content="Find" Style="{StaticResource PrimaryButton}" Click="FindLarge_Click"/>
+                        <Button Content="Delete selected" Style="{StaticResource DangerButton}" Click="DeleteLarge_Click"/>
+                    </StackPanel>
+                    <DataGrid x:Name="LargeGrid" SelectionMode="Extended">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Path" Binding="{Binding Path}" Width="*"/>
+                            <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="100"/>
+                            <DataGridTextColumn Header="Modified (UTC)" Binding="{Binding LastWriteUtc}" Width="180"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="TRIM SSD">
+                <DockPanel Margin="8">
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Refresh volumes" Style="{StaticResource PrimaryButton}" Click="RefreshVolumes_Click"/>
+                        <Button Content="TRIM selected" Style="{StaticResource DangerButton}" Click="Trim_Click"/>
+                    </StackPanel>
+                    <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" Foreground="#52606D"
+                               Text="TRIM tells an SSD which blocks are unused. It does not delete personal files. Administrator rights are required."/>
+                    <DataGrid x:Name="VolumeGrid">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Drive" Binding="{Binding DriveLetter}" Width="80"/>
+                            <DataGridTextColumn Header="Label" Binding="{Binding Label}" Width="160"/>
+                            <DataGridTextColumn Header="File system" Binding="{Binding FileSystem}" Width="100"/>
+                            <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="100"/>
+                            <DataGridTextColumn Header="Free" Binding="{Binding FreeText}" Width="100"/>
+                            <DataGridTextColumn Header="SSD" Binding="{Binding SsdText}" Width="80"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>

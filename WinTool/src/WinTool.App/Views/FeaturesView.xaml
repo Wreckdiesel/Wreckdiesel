@@ -1,0 +1,21 @@
+<UserControl x:Class="WinTool.App.Views.FeaturesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Windows features" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,4"/>
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="#52606D" Margin="0,0,0,12"
+                   Text="Lists optional Windows features through DISM. Enable and disable both show a preview and wait for confirmation. A reboot may be required."/>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+            <Button Content="Refresh" Style="{StaticResource PrimaryButton}" Click="Refresh_Click"/>
+            <Button Content="Enable selected" Style="{StaticResource DangerButton}" Click="Enable_Click"/>
+            <Button Content="Disable selected" Style="{StaticResource DangerButton}" Click="Disable_Click"/>
+        </StackPanel>
+        <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#52606D"/>
+        <DataGrid x:Name="FeatureGrid">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Feature" Binding="{Binding Name}" Width="*"/>
+                <DataGridTextColumn Header="State" Binding="{Binding State}" Width="220"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>
