@@ -1,0 +1,27 @@
+<UserControl x:Class="WinTool.App.Views.NetworkView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Local network" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,4"/>
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="#52606D" Margin="0,0,0,12"
+                   Text="Administrator inventory of hosts on this computer's local IPv4 subnets. The scan uses ping and ordinary TCP connections, then lists open ports and service names. It does not attack hosts, try credentials, or hide the scan."/>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+            <Button Content="Refresh subnets" Style="{StaticResource SecondaryButton}" Click="RefreshSubnets_Click"/>
+            <ComboBox x:Name="ProfileBox" Width="180" Margin="0,0,8,0" SelectedIndex="0">
+                <ComboBoxItem Content="Common ports"/>
+                <ComboBoxItem Content="Ports 1-1024"/>
+            </ComboBox>
+            <Button Content="Scan local network" Style="{StaticResource PrimaryButton}" Click="Scan_Click"/>
+        </StackPanel>
+        <TextBlock x:Name="SubnetText" DockPanel.Dock="Top" Margin="0,0,0,8" TextWrapping="Wrap" Foreground="#52606D"/>
+        <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#52606D"/>
+        <DataGrid x:Name="HostGrid">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Address" Binding="{Binding Address}" Width="140"/>
+                <DataGridTextColumn Header="Name" Binding="{Binding HostName}" Width="200"/>
+                <DataGridTextColumn Header="Ping" Binding="{Binding Ping}" Width="70"/>
+                <DataGridTextColumn Header="Open ports and services" Binding="{Binding Ports}" Width="*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>
