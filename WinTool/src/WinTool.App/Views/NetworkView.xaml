@@ -17,8 +17,11 @@
         <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#52606D"/>
         <DataGrid x:Name="HostGrid">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Address" Binding="{Binding Address}" Width="140"/>
-                <DataGridTextColumn Header="Name" Binding="{Binding HostName}" Width="200"/>
+                <DataGridTextColumn Header="Address" Binding="{Binding Address}" Width="130"/>
+                <DataGridTextColumn Header="Name" Binding="{Binding HostName}" Width="160"/>
+                <DataGridTextColumn Header="MAC" Binding="{Binding Mac}" Width="140"/>
+                <DataGridTextColumn Header="Vendor" Binding="{Binding Vendor}" Width="140"/>
+                <DataGridTextColumn Header="RTT" Binding="{Binding Latency}" Width="80"/>
                 <DataGridTextColumn Header="Ping" Binding="{Binding Ping}" Width="70"/>
                 <DataGridTextColumn Header="Open ports and services" Binding="{Binding Ports}" Width="*"/>
             </DataGrid.Columns>

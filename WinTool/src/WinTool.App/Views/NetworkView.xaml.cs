@@ -54,6 +54,9 @@ public partial class NetworkView : UserControl
         {
             Address = host.Address.ToString();
             HostName = host.HostName ?? "";
+            Mac = host.MacAddress ?? "";
+            Vendor = host.Vendor ?? "";
+            Latency = host.LatencyMs is null ? "" : $"{host.LatencyMs:0.0} ms";
             Ping = host.PingReplied ? "Yes" : "No";
             Ports = host.OpenPorts.Count == 0
                 ? "(none found)"
@@ -65,6 +68,9 @@ public partial class NetworkView : UserControl
 
         public string Address { get; }
         public string HostName { get; }
+        public string Mac { get; }
+        public string Vendor { get; }
+        public string Latency { get; }
         public string Ping { get; }
         public string Ports { get; }
 
