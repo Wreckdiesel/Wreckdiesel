@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>WinTool.Cli</RootNamespace>
+    <AssemblyName>wintool-scan</AssemblyName>
+    <Description>Local LAN inventory scanner for WinTool.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WinTool.Core\WinTool.Core.csproj" />
+  </ItemGroup>
+</Project>

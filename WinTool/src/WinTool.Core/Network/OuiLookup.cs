@@ -1,0 +1,188 @@
+namespace WinTool.Core.Network;
+
+/// <summary>
+/// Small built-in OUI table for common LAN vendors. Unknown prefixes stay unlabeled
+/// rather than downloading a full IEEE registry at scan time.
+/// </summary>
+public static class OuiLookup
+{
+    private static readonly Dictionary<string, string> Vendors = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["000c29"] = "VMware",
+        ["000569"] = "VMware",
+        ["001c14"] = "VMware",
+        ["005056"] = "VMware",
+        ["0003ff"] = "Microsoft",
+        ["000d3a"] = "Microsoft",
+        ["00125a"] = "Microsoft",
+        ["00155d"] = "Microsoft Hyper-V",
+        ["0017fa"] = "Microsoft",
+        ["001dd8"] = "Microsoft",
+        ["002248"] = "Microsoft",
+        ["0025ae"] = "Microsoft",
+        ["0050f2"] = "Microsoft",
+        ["281878"] = "Microsoft",
+        ["7c1e52"] = "Microsoft",
+        ["001a11"] = "Google",
+        ["3c5ab4"] = "Google",
+        ["546009"] = "Google",
+        ["a47733"] = "Google",
+        ["f4f5d8"] = "Google",
+        ["f4f5e8"] = "Google",
+        ["f88fca"] = "Google",
+        ["001b63"] = "Apple",
+        ["001e52"] = "Apple",
+        ["001ec2"] = "Apple",
+        ["001f5b"] = "Apple",
+        ["001ff3"] = "Apple",
+        ["0021e9"] = "Apple",
+        ["002312"] = "Apple",
+        ["002332"] = "Apple",
+        ["00236c"] = "Apple",
+        ["0023df"] = "Apple",
+        ["002436"] = "Apple",
+        ["002500"] = "Apple",
+        ["00254b"] = "Apple",
+        ["0025bc"] = "Apple",
+        ["002608"] = "Apple",
+        ["003065"] = "Apple",
+        ["0050e4"] = "Apple",
+        ["041e64"] = "Apple",
+        ["0c4de9"] = "Apple",
+        ["3c0754"] = "Apple",
+        ["a4c361"] = "Apple",
+        ["f0d1a9"] = "Apple",
+        ["001321"] = "Cisco",
+        ["001b0d"] = "Cisco",
+        ["0022bd"] = "Cisco",
+        ["0026cb"] = "Cisco",
+        ["f4cfe2"] = "Cisco",
+        ["0014bf"] = "Cisco-Linksys",
+        ["0018f8"] = "Cisco-Linksys",
+        ["001a70"] = "Cisco-Linksys",
+        ["001d7e"] = "Cisco-Linksys",
+        ["00259c"] = "Cisco-Linksys",
+        ["c0c1c0"] = "Cisco-Linksys",
+        ["000fb5"] = "Netgear",
+        ["00146c"] = "Netgear",
+        ["001b2f"] = "Netgear",
+        ["001e2a"] = "Netgear",
+        ["0024b2"] = "Netgear",
+        ["a00460"] = "Netgear",
+        ["001b21"] = "Intel",
+        ["001e67"] = "Intel",
+        ["001f3b"] = "Intel",
+        ["0024d7"] = "Intel",
+        ["3c970e"] = "Intel",
+        ["a0a8cd"] = "Intel",
+        ["f8e43b"] = "Intel",
+        ["00e018"] = "Realtek",
+        ["00e04c"] = "Realtek",
+        ["525400"] = "QEMU/KVM",
+        ["00163e"] = "Xen",
+        ["001c42"] = "Parallels",
+        ["080027"] = "VirtualBox",
+        ["b827eb"] = "Raspberry Pi",
+        ["dca632"] = "Raspberry Pi",
+        ["e45f01"] = "Raspberry Pi",
+        ["d83add"] = "Raspberry Pi",
+        ["2ccf67"] = "Raspberry Pi",
+        ["28cdc1"] = "Raspberry Pi",
+        ["001d60"] = "ASUSTek",
+        ["001e8c"] = "ASUSTek",
+        ["00248c"] = "ASUSTek",
+        ["04d4c4"] = "ASUSTek",
+        ["107b44"] = "ASUSTek",
+        ["fc3497"] = "ASUSTek",
+        ["18a6f7"] = "TP-Link",
+        ["50c7bf"] = "TP-Link",
+        ["c006c3"] = "TP-Link",
+        ["f4f26d"] = "TP-Link",
+        ["6466b3"] = "TP-Link",
+        ["001d0f"] = "TP-Link",
+        ["54c80f"] = "TP-Link",
+        ["c46e1f"] = "TP-Link",
+        ["0418d6"] = "Ubiquiti",
+        ["24a43c"] = "Ubiquiti",
+        ["44d9e7"] = "Ubiquiti",
+        ["68d79a"] = "Ubiquiti",
+        ["802aa8"] = "Ubiquiti",
+        ["dc9fdb"] = "Ubiquiti",
+        ["f09fc2"] = "Ubiquiti",
+        ["00156d"] = "Ubiquiti",
+        ["002722"] = "Ubiquiti",
+        ["000e58"] = "Sonos",
+        ["5caafd"] = "Sonos",
+        ["7828ca"] = "Sonos",
+        ["b8e937"] = "Sonos",
+        ["001788"] = "Philips Hue",
+        ["0007ab"] = "Samsung",
+        ["001247"] = "Samsung",
+        ["0012fb"] = "Samsung",
+        ["0015b9"] = "Samsung",
+        ["001632"] = "Samsung",
+        ["001d25"] = "Samsung",
+        ["002339"] = "Samsung",
+        ["5c0a5b"] = "Samsung",
+        ["8c7712"] = "Samsung",
+        ["c0bdd1"] = "Samsung",
+        ["f47b5e"] = "Samsung",
+        ["2c3ae8"] = "Espressif",
+        ["240ac4"] = "Espressif",
+        ["246f28"] = "Espressif",
+        ["30aea4"] = "Espressif",
+        ["84cca8"] = "Espressif",
+        ["a020a6"] = "Espressif",
+        ["18fe34"] = "Espressif",
+        ["000c42"] = "MikroTik",
+        ["4c5e0c"] = "MikroTik",
+        ["6c3b6b"] = "MikroTik",
+        ["d4ca6d"] = "MikroTik",
+        ["18fd74"] = "MikroTik",
+        ["00065b"] = "Dell",
+        ["000874"] = "Dell",
+        ["000bdb"] = "Dell",
+        ["001aa0"] = "Dell",
+        ["001c23"] = "Dell",
+        ["b8ca3a"] = "Dell",
+        ["f8b156"] = "Dell",
+        ["001b78"] = "Hewlett Packard",
+        ["001cc4"] = "Hewlett Packard",
+        ["001e0b"] = "Hewlett Packard",
+        ["00215a"] = "Hewlett Packard",
+        ["3cd92b"] = "Hewlett Packard",
+        ["9cb654"] = "Hewlett Packard",
+        ["001c2e"] = "Lenovo",
+        ["54ee75"] = "Lenovo",
+        ["c85b76"] = "Lenovo",
+        ["001f3f"] = "AVM",
+        ["246511"] = "AVM",
+        ["00040e"] = "AVM",
+        ["0019cb"] = "Zyxel",
+        ["404a03"] = "Zyxel",
+        ["001349"] = "Zyxel"
+    };
+
+    public static string? VendorFor(string? mac)
+    {
+        var normalized = ArpTable.NormalizeMac(mac);
+        if (normalized is null)
+        {
+            return null;
+        }
+
+        var hex = normalized.Replace(":", "", StringComparison.Ordinal);
+        if (hex.Length < 6)
+        {
+            return null;
+        }
+
+        if (Vendors.TryGetValue(hex[..6], out var vendor))
+        {
+            return vendor;
+        }
+
+        var firstOctet = Convert.ToByte(hex[..2], 16);
+        return (firstOctet & 0x02) != 0 ? "Locally administered" : null;
+    }
+}
