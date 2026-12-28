@@ -16,7 +16,6 @@ constexpr uint32_t kFixTimeoutMs = 3000;
 
 TFT_eSPI tft;
 TinyGPSPlus gps;
-HardwareSerial gpsSerial(2);
 
 enum class GpsState { NoData, NoFix, Fix };
 
@@ -203,10 +202,9 @@ void applyLed(GpsState state) {
 }  // namespace
 
 void setup() {
-  Serial.begin(115200);
-  delay(200);
-  Serial.println("Hosyond GPS display starting");
-  Serial.println("GPS UART: RX=IO32 TX=IO25 baud=9600 on the I2C header");
+  // UART0 is the GPS port, remapped so RX is silk TXD/GPIO1 and TX is silk
+  // RXD/GPIO3. Do not print debug text; the header is shared with the CH340.
+  Serial.begin(GPS_BAUD, SERIAL_8N1, PIN_GPS_RX, PIN_GPS_TX);
 
   pinMode(PIN_LED_R, OUTPUT);
   pinMode(PIN_LED_G, OUTPUT);
@@ -224,13 +222,11 @@ void setup() {
   UiSnapshot boot;
   boot.state = GpsState::NoData;
   drawMetrics(boot);
-
-  gpsSerial.begin(GPS_BAUD, SERIAL_8N1, PIN_GPS_RX, PIN_GPS_TX);
 }
 
 void loop() {
-  while (gpsSerial.available() > 0) {
-    const char c = static_cast<char>(gpsSerial.read());
+  while (Serial.available() > 0) {
+    const char c = static_cast<char>(Serial.read());
     gps.encode(c);
     lastCharMs = millis();
   }
@@ -260,8 +256,4 @@ void loop() {
   }
   drawMetrics(snap);
   lastDrawn = snap;
-
-  Serial.printf("state=%s mph=%d sats=%d hdg=%d alt_ft=%d chars=%lu\n", snap.status, snap.mph,
-                snap.sats, snap.heading, snap.altitudeFt,
-                static_cast<unsigned long>(gps.charsProcessed()));
 }

@@ -15,37 +15,39 @@ The Hosyond listing matches the LCDWIKI E32R40T-class board:
 
 Do not use pinouts from 4.3" RGB boards or the square ESP32-4848S040.
 
-GPS: ATGM336H. Default UART is 9600 baud, 8N1, NMEA. UART wires cross: GPS TX to board RX, GPS RX to board TX. Receive-only is enough: GPS TX, VCC, and GND.
+GPS: ATGM336H. Default UART is 9600 baud, 8N1, NMEA. Wire the UART header by matching labels: GPS TX to board TXD, GPS RX to board RXD. Receive-only is enough: GPS TX, VCC, and GND.
 
 ## Wiring
 
-Use the **I2C** 1.25 mm 4-pin header. Silk on the LCDWIKI board photo:
+Use the **UART** 1.25 mm 4-pin header. Silk on the LCDWIKI E32R40T board photo, and the schematic nets:
 
-| I2C header | Connect to ATGM336H |
-| --- | --- |
-| 3.3V | VCC, if the GPS breakout accepts 3.3 V |
-| IO32(SDA) | TX |
-| IO25(SCL) | RX (optional) |
-| GND | GND |
+| UART silk | Schematic | ESP32 | Connect to ATGM336H |
+| --- | --- | --- | --- |
+| TXD | P2 pin 3, TXD0 | GPIO1 | TX |
+| RXD | P2 pin 4, RXD0 | GPIO3 | RX (optional) |
+| GND | P2 pin 2 | GND | GND |
+| 5V | P2 pin 1 | 5 V | VCC |
+
+Wire by the silk labels:
+
+- GPS **TX** to board **TXD**
+- GPS **RX** to board **RXD**
+- GPS **GND** to board **GND**
+- GPS **VCC** to board **5V**
+
+The silk names the ESP32 UART nets: RXD is GPIO3 and TXD is GPIO1. This firmware remaps UART0 so it receives on TXD/GPIO1 and, if it transmits, sends on RXD/GPIO3. That matches GPS TX to TXD and GPS RX to RXD.
 
 Leave GPS RX and PPS unconnected if you only need speed and status.
 
-If the GPS breakout needs 5 V, power VCC from the UART header **5V** pin and keep a common GND. Keep the data wires on IO32 / IO25.
+The UART signals are 3.3 V logic. A typical ATGM336H breakout accepts 5 V on VCC and still uses 3.3 V UART levels.
 
-The I2C lines have 10 k pull-ups. That is fine for this UART.
+## USB conflict
 
-### UART header and USB conflict
+The UART header is UART0, the same serial port used by the onboard CH340 USB-serial chip. With this wiring, GPS TX drives GPIO1 (TXD), which is also the ESP32 transmit line and the CH340 RXD input. GPS RX shares GPIO3 (RXD) with CH340 TXD.
 
-The **UART** header silk is RXD, TXD, GND, 5V:
-
-| UART header | ESP32 |
-| --- | --- |
-| RXD | GPIO3, UART0 RX |
-| TXD | GPIO1, UART0 TX |
-| GND | GND |
-| 5V | 5 V |
-
-That port is the same UART0 used by the onboard CH340 USB-serial chip. GPS TX and USB serial both drive GPIO3. Do not put the GPS on the UART header while the board is on USB. This firmware reads GPS on IO32 / IO25, so USB flash and the serial monitor stay available.
+- Unplug the GPS, or at least GPS TX, before flashing or using the USB serial monitor.
+- After flashing, the board can stay on USB for power. If the screen stays on **NO GPS DATA**, disconnect the USB serial monitor and power the board from USB with no serial session open, or power it another way.
+- This firmware does not print debug text on UART0. Those bytes would go to the GPS RX pin and the USB chip.
 
 ## What the screen shows
 
@@ -66,19 +68,22 @@ A cold start outdoors can take 30 seconds or more. The ceramic or external anten
 
 ## Flash
 
-Install [PlatformIO](https://platformio.org/). From this folder:
+Install [PlatformIO](https://platformio.org/). Unplug the GPS first. From this folder:
 
 ```bash
 pio run
 pio run -t upload
-pio device monitor
 ```
 
-The serial monitor runs at 115200 and prints state, mph, satellites, heading, and altitude.
+A merged image can also be written at `0x0`:
+
+```bash
+esptool.py --chip esp32 --port PORT --baud 921600 write_flash -z --flash_mode dio --flash_freq 40m --flash_size 4MB 0x0 hosyond-gps-display.bin
+```
 
 Arduino IDE also works if you install ESP32 board support, TFT_eSPI, and TinyGPSPlus, then use the same pins. PlatformIO is the documented path.
 
-If the upload fails, hold BOOT, tap RESET, release BOOT, and upload again. Use a data USB-C cable.
+If the upload fails, unplug the GPS, hold BOOT, tap RESET, release BOOT, and upload again. Use a data USB-C cable.
 
 ## Display pins used
 
@@ -88,4 +93,4 @@ If the upload fails, hold BOOT, tap RESET, release BOOT, and upload again. Use a
 | LCD CS / DC | 15 / 2 |
 | LCD reset | EN, shared with the ESP32 |
 | Backlight | 27, active high |
-| GPS RX / TX | 32 / 25 |
+| GPS RX / TX | 1 / 3, UART header TXD / RXD |
