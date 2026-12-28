@@ -1,8 +1,15 @@
-# Hosyond GPS speed display
+# GPS speed display
 
-Firmware for the Hosyond 4.0" 320x480 touch display (ESP32-32E, ST7796S) and an ATGM336H GPS. The speed screen shows mph, fix status, satellites, heading, and altitude. The map screen shows the current position and the recorded track, with optional offline tiles from the microSD card.
+Firmware for an ATGM336H GPS and either:
+
+- Hosyond 4.0" 320x480 touch display, ESP32-32E, ST7796S
+- ESP32-2432S028 2.8" 240x320 touch display, ILI9341
+
+The speed screen shows mph, fix status, satellites, heading, and altitude. The map screen shows the current position and the recorded track, with optional offline tiles from the microSD card. Settings stores screen orientation and color theme across reboot.
 
 This folder is separate from WinTool. WinTool is unchanged.
+
+Build the 4.0" image with `pio run -e hosyond-e32r40t`. Build the 2.8" image with `pio run -e cyd-2432s028`. The two boards do not share GPS pins.
 
 ## Hardware
 
@@ -52,9 +59,29 @@ The UART header is UART0, the same serial port used by the onboard CH340 USB-ser
 - After flashing, the board can stay on USB for power. If the screen stays on **NO GPS DATA**, disconnect the USB serial monitor and power the board from USB with no serial session open, or power it another way.
 - This firmware does not print debug text on UART0. Those bytes would go to the GPS RX pin and the USB chip.
 
+## Settings
+
+Tap **SET** on the speed screen or the map screen. Tap **BACK** to return. Choices are saved on the board and restored after reboot.
+
+Orientation:
+
+- **PORTRAIT**
+- **LANDSCAPE**
+- **PORT FLIP**
+- **LAND FLIP**
+
+Themes:
+
+- **NIGHT**: black background, white text
+- **DAY**: white background, black text
+- **AMBER**: black background, amber text
+- **OCEAN**: dark blue background, white text
+
+Changing orientation runs touch calibration again for that rotation.
+
 ## Screens
 
-Landscape 480x320.
+The layout follows the current orientation. Landscape is 480x320 on the 4.0" board and 320x240 on the 2.8" board.
 
 ### Speed
 
@@ -66,7 +93,7 @@ Landscape 480x320.
 - **SATS**: satellites used, or `--`
 - **HEADING**: course in degrees while moving at 1 mph or more, otherwise `--`
 - **ALT**: altitude in feet, or `--`
-- **MAP** button in the top-right corner
+- **MAP** and **SET** buttons in the top-right corner
 
 ### Map and track
 
@@ -129,11 +156,11 @@ A cold start outdoors can take 30 seconds or more. The ceramic or external anten
 Install [PlatformIO](https://platformio.org/). Unplug the GPS first. From this folder:
 
 ```bash
-pio run
-pio run -t upload
+pio run -e hosyond-e32r40t
+pio run -e hosyond-e32r40t -t upload
 ```
 
-A merged image can also be written at `0x0`:
+A merged 4.0" image can also be written at `0x0`:
 
 ```bash
 esptool.py --chip esp32 --port PORT --baud 921600 write_flash -z --flash_mode dio --flash_freq 40m --flash_size 4MB 0x0 hosyond-gps-display.bin
@@ -143,7 +170,7 @@ Arduino IDE also works if you install ESP32 board support, TFT_eSPI, and TinyGPS
 
 If the upload fails, unplug the GPS, hold BOOT, tap RESET, release BOOT, and upload again. Use a data USB-C cable.
 
-## Pins used
+## 4.0" pins used
 
 | Signal | GPIO |
 | --- | --- |
@@ -154,3 +181,63 @@ If the upload fails, unplug the GPS, hold BOOT, tap RESET, release BOOT, and upl
 | Touch CS / IRQ | 33 / 36 |
 | SD CS / MOSI / SCK / MISO | 5 / 23 / 18 / 19 |
 | GPS RX / TX | 1 / 3, UART header TXD / RXD |
+
+## 2.8" ESP32-2432S028
+
+This build is for the ILI9341 ESP32-2432S028, not the later dual-USB ST7789 variant. Pins below were checked against the Sunton V0.1 schematic.
+
+Do not use the 4.0" TX-to-TX UART wiring on this board.
+
+### 2.8" GPS wiring
+
+Use the **P3** connector. On the V0.1 schematic:
+
+| P3 | ESP32 | Connect to ATGM336H |
+| --- | --- | --- |
+| IO35 | GPIO35, input only | TX |
+| IO22 | GPIO22 | RX (optional) |
+| GND | GND | GND |
+| IO21 | backlight | do not use |
+
+- GPS **TX** to **P3 IO35**
+- GPS **RX** to **P3 IO22**
+- GPS **GND** to **P3 GND**
+- GPS **VCC** to **CN1 3.3V** if the breakout accepts 3.3 V
+
+GPIO35 can receive and cannot transmit, which is enough for NMEA. GPIO22 is also on P3 and can drive GPS RX. This is UART2 remapped to those pins, so USB flashing stays available.
+
+P1 is UART0: pin 2 is U0TXD/GPIO1 and pin 3 is U0RXD/GPIO3, shared with the CH340. This 2.8" firmware does not read GPS from P1.
+
+CN1 on the V0.1 schematic is 3.3V, IO27, NC, GND. IO27 has a 10 k pull-up. Later boards may put IO22 on the old NC pin. P3 IO22 and IO35 are the documented GPS pins for every revision checked here.
+
+The 2.8" GPIO pins are 3.3 V logic.
+
+### 2.8" display, touch, and SD
+
+| Signal | GPIO |
+| --- | --- |
+| LCD MISO / MOSI / SCLK | 12 / 13 / 14 |
+| LCD CS / DC | 15 / 2 |
+| LCD reset | EN |
+| Backlight | 21, active high |
+| Touch CLK / MOSI / MISO / CS / IRQ | 25 / 32 / 39 / 33 / 36 |
+| SD CS / MOSI / SCK / MISO | 5 / 23 / 18 / 19 |
+| RGB LED R / G / B | 4 / 16 / 17, active low |
+| GPS RX / TX | 35 / 22, P3 |
+
+Touch uses a separate SPI bus from the LCD. The microSD slot is the same VSPI pin set as the 4.0" board, and the tile and save steps are the same.
+
+### 2.8" flash
+
+Unplug the GPS first.
+
+```bash
+pio run -e cyd-2432s028
+pio run -e cyd-2432s028 -t upload
+```
+
+```bash
+esptool.py --chip esp32 --port PORT --baud 921600 write_flash -z --flash_mode dio --flash_freq 40m --flash_size 4MB 0x0 esp32-2432s028-gps-display.bin
+```
+
+The ESP32-2432S028 uses a classic ESP32. Flash the merged image at `0x0`.

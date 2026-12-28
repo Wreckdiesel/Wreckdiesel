@@ -6,22 +6,60 @@
 #include <cstdint>
 #include <cstdio>
 
+#include "theme.h"
 #include "track.h"
 
 namespace {
 
 constexpr int kTile = 256;
-constexpr int kMapTop = 28;
-constexpr int kMapBottom = 292;
 constexpr int kMinZoom = 12;
 constexpr int kMaxZoom = 18;
 
 GpsPumpFn pumpFn = nullptr;
+int themeIndex = 0;
+
+struct MapLayout {
+  int top = 24;
+  int bottom = 200;
+  int btnY = 210;
+  int btnH = 22;
+  int zoomOutX = 4;
+  int zoomInX = 40;
+  int saveX = 76;
+  int speedX = 130;
+  int setX = 190;
+  int btnW = 32;
+  int saveW = 48;
+  int speedW = 54;
+  int setW = 40;
+};
+
+MapLayout layout;
 
 void pump() {
   if (pumpFn) {
     pumpFn();
   }
+}
+
+void computeLayout(TFT_eSPI &tft) {
+  layout.top = tft.height() > 280 ? 28 : 22;
+  layout.btnH = tft.height() > 280 ? 22 : 20;
+  layout.bottom = tft.height() - layout.btnH - 8;
+  layout.btnY = layout.bottom + 4;
+  layout.btnW = tft.width() > 300 ? 40 : 28;
+  layout.saveW = tft.width() > 300 ? 64 : 46;
+  layout.speedW = tft.width() > 300 ? 70 : 52;
+  layout.setW = tft.width() > 300 ? 48 : 36;
+  layout.zoomOutX = 4;
+  layout.zoomInX = layout.zoomOutX + layout.btnW + 4;
+  layout.saveX = layout.zoomInX + layout.btnW + 4;
+  layout.speedX = layout.saveX + layout.saveW + 4;
+  layout.setX = layout.speedX + layout.speedW + 4;
+}
+
+bool hit(int x, int y, int bx, int w) {
+  return x >= bx && x <= bx + w && y >= layout.btnY && y <= layout.btnY + layout.btnH;
 }
 
 void latLonToWorld(double lat, double lon, int zoom, double &wx, double &wy) {
@@ -49,7 +87,7 @@ bool drawTile565(TFT_eSPI &tft, int zoom, int tileX, int tileY, int screenX, int
   for (int y = 0; y < kTile; y++) {
     const int sy = screenY + y;
     pump();
-    if (sy + 1 <= kMapTop || sy >= kMapBottom) {
+    if (sy + 1 <= layout.top || sy >= layout.bottom) {
       file.seek(static_cast<uint32_t>((y + 1) * kTile * 2));
       continue;
     }
@@ -70,7 +108,7 @@ bool drawTile565(TFT_eSPI &tft, int zoom, int tileX, int tileY, int screenX, int
     if (dstX + width > tft.width()) {
       width = tft.width() - dstX;
     }
-    if (width > 0 && sy >= kMapTop && sy < kMapBottom) {
+    if (width > 0 && sy >= layout.top && sy < layout.bottom) {
       tft.pushImage(dstX, sy, width, 1, row + srcX);
     }
   }
@@ -79,23 +117,23 @@ bool drawTile565(TFT_eSPI &tft, int zoom, int tileX, int tileY, int screenX, int
   return true;
 }
 
-void drawGrid(TFT_eSPI &tft) {
-  tft.fillRect(0, kMapTop, tft.width(), kMapBottom - kMapTop, TFT_BLACK);
+void drawGrid(TFT_eSPI &tft, const Theme &theme) {
+  tft.fillRect(0, layout.top, tft.width(), layout.bottom - layout.top, theme.bg);
   for (int x = 0; x < tft.width(); x += 40) {
-    tft.drawFastVLine(x, kMapTop, kMapBottom - kMapTop, TFT_DARKGREY);
+    tft.drawFastVLine(x, layout.top, layout.bottom - layout.top, theme.muted);
   }
-  for (int y = kMapTop; y < kMapBottom; y += 40) {
-    tft.drawFastHLine(0, y, tft.width(), TFT_DARKGREY);
+  for (int y = layout.top; y < layout.bottom; y += 40) {
+    tft.drawFastHLine(0, y, tft.width(), theme.muted);
   }
 }
 
-void drawTrackAndPosition(TFT_eSPI &tft, int zoom, double centerLat, double centerLon,
-                          bool havePos) {
+void drawTrackAndPosition(TFT_eSPI &tft, const Theme &theme, int zoom, double centerLat,
+                          double centerLon, bool havePos) {
   double centerX = 0;
   double centerY = 0;
   latLonToWorld(centerLat, centerLon, zoom, centerX, centerY);
   const int midX = tft.width() / 2;
-  const int midY = (kMapTop + kMapBottom) / 2;
+  const int midY = (layout.top + layout.bottom) / 2;
 
   int prevX = 0;
   int prevY = 0;
@@ -113,7 +151,7 @@ void drawTrackAndPosition(TFT_eSPI &tft, int zoom, double centerLat, double cent
     const int sx = static_cast<int>(lround(wx - centerX)) + midX;
     const int sy = static_cast<int>(lround(wy - centerY)) + midY;
     if (havePrev) {
-      tft.drawLine(prevX, prevY, sx, sy, TFT_YELLOW);
+      tft.drawLine(prevX, prevY, sx, sy, theme.track);
     }
     prevX = sx;
     prevY = sy;
@@ -124,14 +162,23 @@ void drawTrackAndPosition(TFT_eSPI &tft, int zoom, double centerLat, double cent
   }
 
   if (havePos) {
-    tft.fillCircle(midX, midY, 5, TFT_CYAN);
-    tft.drawCircle(midX, midY, 6, TFT_WHITE);
+    tft.fillCircle(midX, midY, 5, theme.pos);
+    tft.drawCircle(midX, midY, 6, theme.fg);
   }
+}
+
+void drawButton(TFT_eSPI &tft, int x, int w, const char *label, uint16_t fill) {
+  tft.fillRoundRect(x, layout.btnY, w, layout.btnH, 3, fill);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(TFT_WHITE, fill);
+  tft.drawString(label, x + w / 2, layout.btnY + layout.btnH / 2, 2);
 }
 
 }  // namespace
 
 void mapSetPump(GpsPumpFn pump) { pumpFn = pump; }
+
+void mapSetTheme(int theme) { themeIndex = theme; }
 
 int mapClampZoom(int zoom) {
   if (zoom < kMinZoom) {
@@ -145,23 +192,25 @@ int mapClampZoom(int zoom) {
 
 void mapDraw(TFT_eSPI &tft, bool sdOk, int zoom, double lat, double lon, bool havePos, int mph,
              const char *status, const char *saveStatus) {
+  const Theme &theme = themeAt(themeIndex);
+  computeLayout(tft);
   zoom = mapClampZoom(zoom);
-  tft.fillRect(0, 0, tft.width(), kMapTop, TFT_NAVY);
+  tft.fillRect(0, 0, tft.width(), layout.top, theme.bar);
   tft.setTextDatum(ML_DATUM);
-  tft.setTextColor(TFT_WHITE, TFT_NAVY);
+  tft.setTextColor(TFT_WHITE, theme.bar);
   char top[40];
-  snprintf(top, sizeof(top), "MAP  z%d  %s", zoom, sdOk ? "SD" : "NO SD");
-  tft.drawString(top, 8, 14, 2);
+  snprintf(top, sizeof(top), "MAP z%d %s", zoom, sdOk ? "SD" : "NO SD");
+  tft.drawString(top, 6, layout.top / 2, 2);
   tft.setTextDatum(MR_DATUM);
   if (mph >= 0) {
     char speed[16];
     snprintf(speed, sizeof(speed), "%d mph", mph);
-    tft.drawString(speed, tft.width() - 8, 14, 2);
+    tft.drawString(speed, tft.width() - 6, layout.top / 2, 2);
   } else {
-    tft.drawString("-- mph", tft.width() - 8, 14, 2);
+    tft.drawString("-- mph", tft.width() - 6, layout.top / 2, 2);
   }
 
-  drawGrid(tft);
+  drawGrid(tft, theme);
 
   bool drewTile = false;
   if (sdOk && havePos) {
@@ -169,11 +218,11 @@ void mapDraw(TFT_eSPI &tft, bool sdOk, int zoom, double lat, double lon, bool ha
     double centerY = 0;
     latLonToWorld(lat, lon, zoom, centerX, centerY);
     const int midX = tft.width() / 2;
-    const int midY = (kMapTop + kMapBottom) / 2;
+    const int midY = (layout.top + layout.bottom) / 2;
     const int left = static_cast<int>(floor(centerX)) - midX;
     const int top = static_cast<int>(floor(centerY)) - midY;
     const int right = left + tft.width();
-    const int bottom = top + (kMapBottom - kMapTop);
+    const int bottom = top + (layout.bottom - layout.top);
     const int tileX0 = left / kTile;
     const int tileY0 = top / kTile;
     const int tileX1 = (right - 1) / kTile;
@@ -187,7 +236,7 @@ void mapDraw(TFT_eSPI &tft, bool sdOk, int zoom, double lat, double lon, bool ha
           continue;
         }
         const int screenX = tx * kTile - left;
-        const int screenY = ty * kTile - top + kMapTop;
+        const int screenY = ty * kTile - top + layout.top;
         if (drawTile565(tft, zoom, tx, ty, screenX, screenY)) {
           drewTile = true;
         } else {
@@ -199,40 +248,34 @@ void mapDraw(TFT_eSPI &tft, bool sdOk, int zoom, double lat, double lon, bool ha
 
   if (!drewTile) {
     tft.setTextDatum(TC_DATUM);
-    tft.setTextColor(TFT_ORANGE, TFT_BLACK);
-    tft.drawString(sdOk ? "NO MAP TILES" : "NO SD CARD", tft.width() / 2, kMapTop + 8, 2);
+    tft.setTextColor(TFT_ORANGE, theme.bg);
+    tft.drawString(sdOk ? "NO MAP TILES" : "NO SD CARD", tft.width() / 2, layout.top + 6, 2);
   }
 
   if (havePos) {
-    drawTrackAndPosition(tft, zoom, lat, lon, true);
+    drawTrackAndPosition(tft, theme, zoom, lat, lon, true);
   } else {
     tft.setTextDatum(MC_DATUM);
-    tft.setTextColor(TFT_RED, TFT_BLACK);
-    tft.drawString("WAITING FOR FIX", tft.width() / 2, (kMapTop + kMapBottom) / 2, 4);
+    tft.setTextColor(TFT_RED, theme.bg);
+    tft.drawString("NO FIX", tft.width() / 2, (layout.top + layout.bottom) / 2, 4);
   }
 
-  tft.fillRect(0, kMapBottom, tft.width(), tft.height() - kMapBottom, TFT_BLACK);
-  tft.fillRoundRect(4, 296, 48, 20, 4, TFT_DARKGREY);
-  tft.fillRoundRect(56, 296, 48, 20, 4, TFT_DARKGREY);
-  tft.fillRoundRect(112, 296, 80, 20, 4, TFT_DARKGREEN);
-  tft.fillRoundRect(200, 296, 90, 20, 4, TFT_BLUE);
-  tft.setTextDatum(MC_DATUM);
-  tft.setTextColor(TFT_WHITE, TFT_DARKGREY);
-  tft.drawString("-", 28, 306, 2);
-  tft.drawString("+", 80, 306, 2);
-  tft.setTextColor(TFT_WHITE, TFT_DARKGREEN);
-  tft.drawString("SAVE", 152, 306, 2);
-  tft.setTextColor(TFT_WHITE, TFT_BLUE);
-  tft.drawString("SPEED", 245, 306, 2);
-  tft.setTextDatum(ML_DATUM);
-  tft.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
-  tft.drawString(saveStatus && saveStatus[0] ? saveStatus : status, 300, 306, 2);
+  tft.fillRect(0, layout.bottom, tft.width(), tft.height() - layout.bottom, theme.bg);
+  drawButton(tft, layout.zoomOutX, layout.btnW, "-", TFT_DARKGREY);
+  drawButton(tft, layout.zoomInX, layout.btnW, "+", TFT_DARKGREY);
+  drawButton(tft, layout.saveX, layout.saveW, "SAVE", TFT_DARKGREEN);
+  drawButton(tft, layout.speedX, layout.speedW, "SPEED", TFT_BLUE);
+  drawButton(tft, layout.setX, layout.setW, "SET", TFT_NAVY);
+  if (layout.setX + layout.setW + 4 < tft.width() - 4) {
+    tft.setTextDatum(ML_DATUM);
+    tft.setTextColor(theme.muted, theme.bg);
+    tft.drawString(saveStatus && saveStatus[0] ? saveStatus : status, layout.setX + layout.setW + 6,
+                   layout.btnY + layout.btnH / 2, 2);
+  }
 }
 
-bool mapHitZoomOut(int x, int y) { return x >= 4 && x <= 52 && y >= 296 && y <= 316; }
-
-bool mapHitZoomIn(int x, int y) { return x >= 56 && x <= 104 && y >= 296 && y <= 316; }
-
-bool mapHitSave(int x, int y) { return x >= 112 && x <= 192 && y >= 296 && y <= 316; }
-
-bool mapHitSpeed(int x, int y) { return x >= 200 && x <= 290 && y >= 296 && y <= 316; }
+bool mapHitZoomOut(int x, int y) { return hit(x, y, layout.zoomOutX, layout.btnW); }
+bool mapHitZoomIn(int x, int y) { return hit(x, y, layout.zoomInX, layout.btnW); }
+bool mapHitSave(int x, int y) { return hit(x, y, layout.saveX, layout.saveW); }
+bool mapHitSpeed(int x, int y) { return hit(x, y, layout.speedX, layout.speedW); }
+bool mapHitSettings(int x, int y) { return hit(x, y, layout.setX, layout.setW); }
