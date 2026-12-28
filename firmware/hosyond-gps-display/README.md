@@ -202,7 +202,7 @@ Use the **P3** connector. On the V0.1 schematic:
 - GPS **TX** to **P3 IO35**
 - GPS **RX** to **P3 IO22**
 - GPS **GND** to **P3 GND**
-- GPS **VCC** to **CN1 3.3V** if the breakout accepts 3.3 V
+- GPS **VCC** to **CN1 3.3V** if the breakout accepts 3.3 V, otherwise **P1 VIN** with a common GND
 
 GPIO35 can receive and cannot transmit, which is enough for NMEA. GPIO22 is also on P3 and can drive GPS RX. This is UART2 remapped to those pins, so USB flashing stays available.
 

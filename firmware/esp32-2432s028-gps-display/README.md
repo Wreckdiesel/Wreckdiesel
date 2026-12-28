@@ -14,6 +14,6 @@ GPS on this board uses P3, not the 4.0" TX-to-TX UART header:
 - GPS TX to P3 IO35
 - GPS RX to P3 IO22
 - GPS GND to P3 GND
-- GPS VCC to CN1 3.3V if the module accepts 3.3 V
+- GPS VCC to CN1 3.3V if the module accepts 3.3 V, otherwise P1 VIN with a common GND
 
 Flash the merged image at `0x0`.
