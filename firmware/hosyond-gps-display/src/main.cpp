@@ -202,8 +202,8 @@ void applyLed(GpsState state) {
 }  // namespace
 
 void setup() {
-  // UART0 is the GPS port. Do not print debug text; it shares TXD with GPS RX
-  // and the CH340 USB-serial chip.
+  // UART0 is the GPS port, remapped so RX is silk TXD/GPIO1 and TX is silk
+  // RXD/GPIO3. Do not print debug text; the header is shared with the CH340.
   Serial.begin(GPS_BAUD, SERIAL_8N1, PIN_GPS_RX, PIN_GPS_TX);
 
   pinMode(PIN_LED_R, OUTPUT);

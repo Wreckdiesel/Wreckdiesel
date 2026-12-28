@@ -15,7 +15,7 @@ The Hosyond listing matches the LCDWIKI E32R40T-class board:
 
 Do not use pinouts from 4.3" RGB boards or the square ESP32-4848S040.
 
-GPS: ATGM336H. Default UART is 9600 baud, 8N1, NMEA. UART wires cross: GPS TX to the board pin that receives, GPS RX to the board pin that transmits. Receive-only is enough: GPS TX, VCC, and GND.
+GPS: ATGM336H. Default UART is 9600 baud, 8N1, NMEA. Wire the UART header by matching labels: GPS TX to board TXD, GPS RX to board RXD. Receive-only is enough: GPS TX, VCC, and GND.
 
 ## Wiring
 
@@ -23,19 +23,19 @@ Use the **UART** 1.25 mm 4-pin header. Silk on the LCDWIKI E32R40T board photo, 
 
 | UART silk | Schematic | ESP32 | Connect to ATGM336H |
 | --- | --- | --- | --- |
-| RXD | P2 pin 4, RXD0 | GPIO3, UART0 RX | TX |
-| TXD | P2 pin 3, TXD0 | GPIO1, UART0 TX | RX (optional) |
+| TXD | P2 pin 3, TXD0 | GPIO1 | TX |
+| RXD | P2 pin 4, RXD0 | GPIO3 | RX (optional) |
 | GND | P2 pin 2 | GND | GND |
 | 5V | P2 pin 1 | 5 V | VCC |
 
 Wire by the silk labels:
 
-- GPS **TX** to board **RXD**
-- GPS **RX** to board **TXD**
+- GPS **TX** to board **TXD**
+- GPS **RX** to board **RXD**
 - GPS **GND** to board **GND**
 - GPS **VCC** to board **5V**
 
-Do not wire GPS TX to the pin labeled TXD. Some notes reverse the usual cross because they treat the header as a USB-serial adapter. On this board the silk is the ESP32 UART: RXD receives, TXD transmits.
+The silk names the ESP32 UART nets: RXD is GPIO3 and TXD is GPIO1. This firmware remaps UART0 so it receives on TXD/GPIO1 and, if it transmits, sends on RXD/GPIO3. That matches GPS TX to TXD and GPS RX to RXD.
 
 Leave GPS RX and PPS unconnected if you only need speed and status.
 
@@ -43,10 +43,10 @@ The UART signals are 3.3 V logic. A typical ATGM336H breakout accepts 5 V on VCC
 
 ## USB conflict
 
-The UART header is UART0, the same serial port used by the onboard CH340 USB-serial chip. CH340 TXD and GPS TX both drive GPIO3 (RXD). CH340 RXD and GPS RX share GPIO1 (TXD).
+The UART header is UART0, the same serial port used by the onboard CH340 USB-serial chip. With this wiring, GPS TX drives GPIO1 (TXD), which is also the ESP32 transmit line and the CH340 RXD input. GPS RX shares GPIO3 (RXD) with CH340 TXD.
 
 - Unplug the GPS, or at least GPS TX, before flashing or using the USB serial monitor.
-- After flashing, the board can stay on USB for power. GPS receive can still be upset while the CH340 is driving RXD. If the screen stays on **NO GPS DATA**, disconnect the USB serial monitor and power the board from USB with no serial session open, or power it another way.
+- After flashing, the board can stay on USB for power. If the screen stays on **NO GPS DATA**, disconnect the USB serial monitor and power the board from USB with no serial session open, or power it another way.
 - This firmware does not print debug text on UART0. Those bytes would go to the GPS RX pin and the USB chip.
 
 ## What the screen shows
@@ -93,4 +93,4 @@ If the upload fails, unplug the GPS, hold BOOT, tap RESET, release BOOT, and upl
 | LCD CS / DC | 15 / 2 |
 | LCD reset | EN, shared with the ESP32 |
 | Backlight | 27, active high |
-| GPS RX / TX | 3 / 1, UART header RXD / TXD |
+| GPS RX / TX | 1 / 3, UART header TXD / RXD |
