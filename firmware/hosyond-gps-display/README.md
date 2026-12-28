@@ -79,6 +79,8 @@ Themes:
 
 Changing orientation runs touch calibration again for that rotation.
 
+**RESTART** is on the SET screen. The first tap changes it to **CONFIRM**. A second tap on **CONFIRM** restarts the board. Tapping **BACK**, another setting, or waiting 4 seconds cancels the restart.
+
 ## Screens
 
 The layout follows the current orientation. Landscape is 480x320 on the 4.0" board and 320x240 on the 2.8" board.
@@ -99,6 +101,7 @@ The layout follows the current orientation. Landscape is 480x320 on the 4.0" boa
 - **SATS**: satellites used, or `--`
 - **HEADING**: course in degrees while moving at 1 mph or more, otherwise `--`
 - **ALT**: altitude in feet, or `--`
+- **LAT** and **LON**: current latitude and longitude, or `--` without a fix
 - **MAP** and **SET** buttons in the top-right corner
 
 ### Map and track
