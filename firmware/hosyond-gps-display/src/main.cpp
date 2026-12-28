@@ -1,4 +1,7 @@
 #include <Arduino.h>
+#include <Preferences.h>
+#include <SD.h>
+#include <SPI.h>
 #include <TFT_eSPI.h>
 #include <TinyGPSPlus.h>
 
@@ -6,18 +9,25 @@
 #include <cstdint>
 #include <cstring>
 
+#include "mapview.h"
 #include "pins.h"
+#include "track.h"
 
 namespace {
 
 constexpr uint32_t kUiPeriodMs = 200;
 constexpr uint32_t kDataTimeoutMs = 3000;
 constexpr uint32_t kFixTimeoutMs = 3000;
+constexpr uint32_t kTouchDebounceMs = 350;
+constexpr uint32_t kSaveBannerMs = 3000;
 
 TFT_eSPI tft;
 TinyGPSPlus gps;
+Preferences prefs;
+SPIClass sdSpi(VSPI);
 
 enum class GpsState { NoData, NoFix, Fix };
+enum class Screen { Speed, Map };
 
 struct UiSnapshot {
   GpsState state = GpsState::NoData;
@@ -31,7 +41,14 @@ struct UiSnapshot {
 UiSnapshot lastDrawn;
 uint32_t lastUiMs = 0;
 uint32_t lastCharMs = 0;
+uint32_t lastTouchMs = 0;
+uint32_t saveBannerUntil = 0;
 bool chromeDrawn = false;
+bool sdOk = false;
+bool mapDirty = true;
+Screen screen = Screen::Speed;
+int mapZoom = 15;
+char saveStatus[16] = "";
 
 void setLed(bool r, bool g, bool b) {
   digitalWrite(PIN_LED_R, r ? LOW : HIGH);
@@ -74,11 +91,28 @@ uint16_t statusColor(GpsState state) {
   return TFT_RED;
 }
 
+void pumpGps() {
+  while (Serial.available() > 0) {
+    const char c = static_cast<char>(Serial.read());
+    gps.encode(c);
+    lastCharMs = millis();
+  }
+  if (gps.location.isUpdated() && gps.location.isValid()) {
+    trackAdd(gps.location.lat(), gps.location.lng(), millis());
+    mapDirty = true;
+  }
+}
+
 void drawChrome() {
   tft.fillScreen(TFT_BLACK);
   tft.setTextDatum(TC_DATUM);
   tft.setTextColor(TFT_DARKGREY, TFT_BLACK);
   tft.drawString("GPS SPEED", tft.width() / 2, 8, 4);
+
+  tft.fillRoundRect(392, 6, 80, 24, 4, TFT_BLUE);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(TFT_WHITE, TFT_BLUE);
+  tft.drawString("MAP", 432, 18, 2);
 
   tft.setTextDatum(TC_DATUM);
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
@@ -199,16 +233,135 @@ void applyLed(GpsState state) {
   }
 }
 
+bool mountSd() {
+  pinMode(PIN_SD_CS, OUTPUT);
+  digitalWrite(PIN_SD_CS, HIGH);
+  sdSpi.begin(PIN_SD_SCK, PIN_SD_MISO, PIN_SD_MOSI, PIN_SD_CS);
+  sdOk = SD.begin(PIN_SD_CS, sdSpi);
+  return sdOk;
+}
+
+void loadTouchCal() {
+  uint16_t cal[5] = {0, 0, 0, 0, 0};
+  prefs.begin("gpsmap", false);
+  const size_t n = prefs.getBytes("touch", cal, sizeof(cal));
+  if (n == sizeof(cal) && cal[0] != 0 && cal[1] != 0) {
+    tft.setTouch(cal);
+    prefs.end();
+    return;
+  }
+
+  tft.fillScreen(TFT_BLACK);
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  tft.setTextDatum(TC_DATUM);
+  tft.drawString("Touch the corners", tft.width() / 2, 20, 4);
+  tft.calibrateTouch(cal, TFT_MAGENTA, TFT_BLACK, 15);
+  prefs.putBytes("touch", cal, sizeof(cal));
+  prefs.end();
+  tft.setTouch(cal);
+}
+
+void showSpeedScreen(const UiSnapshot &snap) {
+  chromeDrawn = false;
+  drawChrome();
+  drawStatus(snap.state);
+  drawSpeed(snap.state, snap.mph);
+  drawMetrics(snap);
+  lastDrawn = snap;
+}
+
+void showMapScreen(const UiSnapshot &snap) {
+  double lat = 0;
+  double lon = 0;
+  bool havePos = false;
+  if (snap.state == GpsState::Fix && gps.location.isValid()) {
+    lat = gps.location.lat();
+    lon = gps.location.lng();
+    havePos = true;
+  } else if (trackLast(lat, lon)) {
+    havePos = true;
+  }
+  const char *banner = (millis() < saveBannerUntil) ? saveStatus : "";
+  mapDraw(tft, sdOk, mapZoom, lat, lon, havePos, snap.mph, snap.status, banner);
+  mapDirty = false;
+}
+
+void setSaveBanner(const char *text) {
+  strncpy(saveStatus, text, sizeof(saveStatus) - 1);
+  saveStatus[sizeof(saveStatus) - 1] = '\0';
+  saveBannerUntil = millis() + kSaveBannerMs;
+  mapDirty = true;
+}
+
+void handleSave() {
+  sdOk = mountSd();
+  const TrackSaveResult result = trackSave(sdOk);
+  setSaveBanner(trackSaveText(result));
+}
+
+void switchScreen(Screen next, const UiSnapshot &snap) {
+  screen = next;
+  if (screen == Screen::Speed) {
+    showSpeedScreen(snap);
+  } else {
+    mapDirty = true;
+    showMapScreen(snap);
+  }
+}
+
+void handleTouch(const UiSnapshot &snap) {
+  uint16_t x = 0;
+  uint16_t y = 0;
+  if (!tft.getTouch(&x, &y)) {
+    return;
+  }
+  const uint32_t now = millis();
+  if (now - lastTouchMs < kTouchDebounceMs) {
+    return;
+  }
+  lastTouchMs = now;
+
+  if (screen == Screen::Speed) {
+    if (x >= 392 && y <= 36) {
+      switchScreen(Screen::Map, snap);
+    }
+    return;
+  }
+
+  if (mapHitSpeed(x, y)) {
+    switchScreen(Screen::Speed, snap);
+  } else if (mapHitZoomOut(x, y)) {
+    mapZoom = mapClampZoom(mapZoom - 1);
+    mapDirty = true;
+  } else if (mapHitZoomIn(x, y)) {
+    mapZoom = mapClampZoom(mapZoom + 1);
+    mapDirty = true;
+  } else if (mapHitSave(x, y)) {
+    handleSave();
+  }
+}
+
+void handleBootButton(const UiSnapshot &snap) {
+  static bool wasDown = false;
+  const bool down = digitalRead(PIN_BOOT) == LOW;
+  if (down && !wasDown) {
+    switchScreen(screen == Screen::Speed ? Screen::Map : Screen::Speed, snap);
+  }
+  wasDown = down;
+}
+
 }  // namespace
 
 void setup() {
   // UART0 is the GPS port, remapped so RX is silk TXD/GPIO1 and TX is silk
   // RXD/GPIO3. Do not print debug text; the header is shared with the CH340.
+  Serial.setRxBufferSize(1024);
   Serial.begin(GPS_BAUD, SERIAL_8N1, PIN_GPS_RX, PIN_GPS_TX);
 
   pinMode(PIN_LED_R, OUTPUT);
   pinMode(PIN_LED_G, OUTPUT);
   pinMode(PIN_LED_B, OUTPUT);
+  pinMode(PIN_BOOT, INPUT_PULLUP);
   setLed(true, false, false);
 
   pinMode(PIN_LCD_BL, OUTPUT);
@@ -216,20 +369,22 @@ void setup() {
 
   tft.init();
   tft.setRotation(1);  // landscape 480x320
-  drawChrome();
-  drawStatus(GpsState::NoData);
-  drawSpeed(GpsState::NoData, -1);
-  UiSnapshot boot;
-  boot.state = GpsState::NoData;
-  drawMetrics(boot);
+  loadTouchCal();
+  mapSetPump(pumpGps);
+
+  mountSd();
+  trackBegin(sdOk);
+
+  UiSnapshot boot = readSnapshot();
+  showSpeedScreen(boot);
 }
 
 void loop() {
-  while (Serial.available() > 0) {
-    const char c = static_cast<char>(Serial.read());
-    gps.encode(c);
-    lastCharMs = millis();
-  }
+  pumpGps();
+  const UiSnapshot snap = readSnapshot();
+  applyLed(snap.state);
+  handleTouch(snap);
+  handleBootButton(snap);
 
   const uint32_t now = millis();
   if (now - lastUiMs < kUiPeriodMs) {
@@ -237,12 +392,22 @@ void loop() {
   }
   lastUiMs = now;
 
+  if (screen == Screen::Map) {
+    if (saveBannerUntil != 0 && now >= saveBannerUntil) {
+      saveBannerUntil = 0;
+      saveStatus[0] = '\0';
+      mapDirty = true;
+    }
+    if (mapDirty || snap.state != lastDrawn.state || snap.mph != lastDrawn.mph) {
+      showMapScreen(snap);
+      lastDrawn = snap;
+    }
+    return;
+  }
+
   if (!chromeDrawn) {
     drawChrome();
   }
-
-  const UiSnapshot snap = readSnapshot();
-  applyLed(snap.state);
 
   if (!snapshotChanged(snap, lastDrawn)) {
     return;

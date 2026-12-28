@@ -17,3 +17,16 @@ static constexpr uint32_t GPS_BAUD = 9600;
 static constexpr int PIN_LED_R = 22;
 static constexpr int PIN_LED_G = 16;
 static constexpr int PIN_LED_B = 17;
+
+// Resistive touch, XPT2046, shares the LCD SPI bus.
+static constexpr int PIN_TOUCH_CS = 33;
+static constexpr int PIN_TOUCH_IRQ = 36;
+
+// microSD, separate SPI bus from the LCD.
+static constexpr int PIN_SD_CS = 5;
+static constexpr int PIN_SD_MOSI = 23;
+static constexpr int PIN_SD_SCK = 18;
+static constexpr int PIN_SD_MISO = 19;
+
+// BOOT button, active low. Used as a screen-switch fallback.
+static constexpr int PIN_BOOT = 0;
