@@ -121,6 +121,49 @@ void pumpGps() {
 
 bool landscape() { return tft.width() >= tft.height(); }
 
+#if !defined(BOARD_CYD)
+struct SpeedPaint {
+  uint16_t bg;
+  uint16_t fg;
+  uint16_t muted;
+};
+
+bool hosyondBlinkOn() { return ((millis() / 400) & 1) == 0; }
+
+bool hosyondOverLimit(GpsState state, int mph) {
+  return state == GpsState::Fix && mph > 20;
+}
+
+SpeedPaint hosyondSpeedPaint(GpsState state, int mph) {
+  const Theme &theme = themeAt(settings.theme);
+  if (state != GpsState::Fix || mph < 0) {
+    return {theme.bg, theme.fg, theme.muted};
+  }
+  if (mph < 5) {
+    return {TFT_BLACK, TFT_WHITE, TFT_DARKGREY};
+  }
+  if (mph < 10) {
+    return {0x07E0, TFT_BLACK, 0x0320};
+  }
+  if (mph <= 20) {
+    return {0xF800, TFT_WHITE, 0xFBE0};
+  }
+  if (hosyondBlinkOn()) {
+    return {0xF800, TFT_WHITE, 0xFBE0};
+  }
+  return {TFT_BLACK, TFT_WHITE, TFT_DARKGREY};
+}
+
+int hosyondSpeedScale() {
+  tft.setTextSize(2);
+  const int wide = tft.textWidth("888", 8);
+  tft.setTextSize(1);
+  return wide <= tft.width() ? 2 : 1;
+}
+
+int hosyondMphY() { return landscape() ? 214 : 268; }
+#endif
+
 void drawChrome() {
   const Theme &theme = themeAt(settings.theme);
   tft.fillScreen(theme.bg);
@@ -143,6 +186,31 @@ void drawChrome() {
   tft.drawString("mph", tft.width() / 2, landscape() ? 150 : 168, 2);
   chromeDrawn = true;
 }
+
+#if !defined(BOARD_CYD)
+void drawHosyondChrome(const UiSnapshot &snap) {
+  const SpeedPaint paint = hosyondSpeedPaint(snap.state, snap.mph);
+  tft.fillScreen(paint.bg);
+  tft.setTextDatum(TC_DATUM);
+  tft.setTextColor(paint.muted, paint.bg);
+  tft.drawString("GPS SPEED", tft.width() / 2, 6, landscape() ? 4 : 2);
+
+  const int btnW = landscape() ? 64 : 52;
+  const int btnH = 22;
+  tft.fillRoundRect(tft.width() - btnW - 6, 4, btnW, btnH, 4, TFT_BLUE);
+  tft.fillRoundRect(tft.width() - 2 * btnW - 12, 4, btnW, btnH, 4, TFT_NAVY);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(TFT_WHITE, TFT_BLUE);
+  tft.drawString("MAP", tft.width() - btnW / 2 - 6, 4 + btnH / 2, 2);
+  tft.setTextColor(TFT_WHITE, TFT_NAVY);
+  tft.drawString("SET", tft.width() - btnW - 12 - btnW / 2, 4 + btnH / 2, 2);
+
+  tft.setTextDatum(TC_DATUM);
+  tft.setTextColor(paint.fg, paint.bg);
+  tft.drawString("mph", tft.width() / 2, hosyondMphY(), 4);
+  chromeDrawn = true;
+}
+#endif
 
 void drawStatus(GpsState state) {
   const uint16_t color = statusColor(state);
@@ -169,6 +237,28 @@ void drawSpeed(GpsState state, int mph) {
   snprintf(buf, sizeof(buf), "%d", mph);
   tft.drawString(buf, tft.width() / 2, top + height / 2, landscape() ? 8 : 7);
 }
+
+#if !defined(BOARD_CYD)
+void drawHosyondSpeed(GpsState state, int mph) {
+  const SpeedPaint paint = hosyondSpeedPaint(state, mph);
+  const int top = 32;
+  const int height = hosyondMphY() - top - 8;
+  tft.fillRect(0, top, tft.width(), height, paint.bg);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextSize(hosyondSpeedScale());
+  if (state != GpsState::Fix || mph < 0) {
+    tft.setTextColor(TFT_RED, paint.bg);
+    tft.drawString("--", tft.width() / 2, top + height / 2, 8);
+    tft.setTextSize(1);
+    return;
+  }
+  tft.setTextColor(paint.fg, paint.bg);
+  char buf[8];
+  snprintf(buf, sizeof(buf), "%d", mph);
+  tft.drawString(buf, tft.width() / 2, top + height / 2, 8);
+  tft.setTextSize(1);
+}
+#endif
 
 void drawMetrics(const UiSnapshot &snap) {
   const Theme &theme = themeAt(settings.theme);
@@ -207,6 +297,43 @@ void drawMetrics(const UiSnapshot &snap) {
   tft.setTextColor(snap.altitudeFt == INT32_MIN ? TFT_ORANGE : valueColor, theme.bg);
   tft.drawString(alt, 2 * col + 8, y + 18, 4);
 }
+
+#if !defined(BOARD_CYD)
+void drawHosyondMetrics(const UiSnapshot &snap) {
+  const SpeedPaint paint = hosyondSpeedPaint(snap.state, snap.mph);
+  char sats[12];
+  char heading[16];
+  char alt[16];
+  if (snap.sats < 0) {
+    snprintf(sats, sizeof(sats), "--");
+  } else {
+    snprintf(sats, sizeof(sats), "%d", snap.sats);
+  }
+  if (snap.heading < 0) {
+    snprintf(heading, sizeof(heading), "--");
+  } else {
+    snprintf(heading, sizeof(heading), "%d", snap.heading);
+  }
+  if (snap.altitudeFt == INT32_MIN) {
+    snprintf(alt, sizeof(alt), "--");
+  } else {
+    snprintf(alt, sizeof(alt), "%d ft", snap.altitudeFt);
+  }
+
+  const int y = tft.height() - 78;
+  tft.fillRect(0, y, tft.width(), 48, paint.bg);
+  tft.setTextDatum(TL_DATUM);
+  tft.setTextColor(paint.muted, paint.bg);
+  const int col = tft.width() / 3;
+  tft.drawString("SATS", 8, y, 2);
+  tft.drawString("HDG", col + 8, y, 2);
+  tft.drawString("ALT", 2 * col + 8, y, 2);
+  tft.setTextColor(paint.fg, paint.bg);
+  tft.drawString(sats, 8, y + 18, 4);
+  tft.drawString(heading, col + 8, y + 18, 4);
+  tft.drawString(alt, 2 * col + 8, y + 18, 4);
+}
+#endif
 
 UiSnapshot readSnapshot() {
   UiSnapshot snap;
@@ -266,10 +393,17 @@ void applyDisplaySettings() {
 
 void showSpeedScreen(const UiSnapshot &snap) {
   chromeDrawn = false;
+#if defined(BOARD_CYD)
   drawChrome();
   drawStatus(snap.state);
   drawSpeed(snap.state, snap.mph);
   drawMetrics(snap);
+#else
+  drawHosyondChrome(snap);
+  drawStatus(snap.state);
+  drawHosyondSpeed(snap.state, snap.mph);
+  drawHosyondMetrics(snap);
+#endif
   lastDrawn = snap;
 }
 
@@ -459,6 +593,16 @@ void loop() {
     return;
   }
 
+#if !defined(BOARD_CYD)
+  static bool lastBlinkOn = true;
+  const bool blinkOn = hosyondBlinkOn();
+  const bool blinkChanged = hosyondOverLimit(snap.state, snap.mph) && blinkOn != lastBlinkOn;
+  lastBlinkOn = blinkOn;
+  if (!chromeDrawn || snapshotChanged(snap, lastDrawn) || blinkChanged) {
+    showSpeedScreen(snap);
+  }
+  return;
+#else
   if (!chromeDrawn) {
     drawChrome();
   }
@@ -473,4 +617,5 @@ void loop() {
   }
   drawMetrics(snap);
   lastDrawn = snap;
+#endif
 }
