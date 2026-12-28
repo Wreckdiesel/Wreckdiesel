@@ -128,21 +128,30 @@ struct SpeedPaint {
   uint16_t muted;
 };
 
+bool hosyondBlinkOn() { return ((millis() / 400) & 1) == 0; }
+
+bool hosyondOverLimit(GpsState state, int mph) {
+  return state == GpsState::Fix && mph > 20;
+}
+
 SpeedPaint hosyondSpeedPaint(GpsState state, int mph) {
   const Theme &theme = themeAt(settings.theme);
   if (state != GpsState::Fix || mph < 0) {
     return {theme.bg, theme.fg, theme.muted};
   }
-  if (mph < 25) {
+  if (mph < 5) {
+    return {TFT_BLACK, TFT_WHITE, TFT_DARKGREY};
+  }
+  if (mph < 10) {
     return {0x07E0, TFT_BLACK, 0x0320};
   }
-  if (mph < 45) {
-    return {0xFE60, TFT_BLACK, 0x8400};
+  if (mph <= 20) {
+    return {0xF800, TFT_WHITE, 0xFBE0};
   }
-  if (mph < 65) {
-    return {0xFC00, TFT_BLACK, 0x8200};
+  if (hosyondBlinkOn()) {
+    return {0xF800, TFT_WHITE, 0xFBE0};
   }
-  return {0xF800, TFT_WHITE, 0xFBE0};
+  return {TFT_BLACK, TFT_WHITE, TFT_DARKGREY};
 }
 
 int hosyondSpeedScale() {
@@ -585,7 +594,11 @@ void loop() {
   }
 
 #if !defined(BOARD_CYD)
-  if (!chromeDrawn || snapshotChanged(snap, lastDrawn)) {
+  static bool lastBlinkOn = true;
+  const bool blinkOn = hosyondBlinkOn();
+  const bool blinkChanged = hosyondOverLimit(snap.state, snap.mph) && blinkOn != lastBlinkOn;
+  lastBlinkOn = blinkOn;
+  if (!chromeDrawn || snapshotChanged(snap, lastDrawn) || blinkChanged) {
     showSpeedScreen(snap);
   }
   return;

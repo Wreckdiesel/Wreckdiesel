@@ -87,10 +87,10 @@ The layout follows the current orientation. Landscape is 480x320 on the 4.0" boa
 
 - Large **mph** readout. `--` when there is no valid fix.
 - On the 4.0" Hosyond build, the speed number is scaled up for driving, and the speed-screen background follows mph:
-  - under 25: green, black number
-  - 25 to 45: amber, black number
-  - 45 to 65: orange, black number
-  - 65 and up: red, white number
+  - under 5 mph: black background, white number
+  - 5 to 10 mph: green background, black number
+  - 10 to 20 mph: red background, white number
+  - over 20 mph: blinking red background, white number
   - no fix: the selected theme background
 - Bottom bar:
   - **NO GPS DATA** (red): no NMEA sentences lately
