@@ -8,8 +8,33 @@ namespace {
 
 Preferences prefs;
 
-int buttonTop(TFT_eSPI &tft) { return tft.height() > 280 ? 56 : 36; }
-int buttonH(TFT_eSPI &tft) { return tft.height() > 280 ? 36 : 28; }
+int buttonTop(TFT_eSPI &tft) {
+  if (tft.height() >= 400) {
+    return 48;
+  }
+  if (tft.height() >= 300) {
+    return 40;
+  }
+  return 28;
+}
+
+int buttonH(TFT_eSPI &tft) {
+  if (tft.height() >= 400) {
+    return 36;
+  }
+  if (tft.height() >= 300) {
+    return 30;
+  }
+  return 24;
+}
+
+int buttonGap(TFT_eSPI &tft) { return tft.height() >= 300 ? 6 : 4; }
+
+int themeTop(TFT_eSPI &tft) {
+  return buttonTop(tft) + 2 * (buttonH(tft) + buttonGap(tft)) + (tft.height() >= 300 ? 18 : 14);
+}
+
+int actionY(TFT_eSPI &tft) { return tft.height() - buttonH(tft) - 8; }
 
 }  // namespace
 
@@ -40,21 +65,21 @@ const char *rotationName(uint8_t rotation) {
   }
 }
 
-void settingsDraw(TFT_eSPI &tft, const AppSettings &settings) {
+void settingsDraw(TFT_eSPI &tft, const AppSettings &settings, bool restartArmed) {
   const Theme &theme = themeAt(settings.theme);
   tft.fillScreen(theme.bg);
   tft.setTextDatum(TC_DATUM);
   tft.setTextColor(theme.fg, theme.bg);
-  tft.drawString("SETTINGS", tft.width() / 2, 8, 4);
+  tft.drawString("SETTINGS", tft.width() / 2, 6, tft.height() >= 300 ? 4 : 2);
 
   const int top = buttonTop(tft);
   const int h = buttonH(tft);
-  const int gap = 6;
+  const int gap = buttonGap(tft);
   const int w = (tft.width() - 24 - gap) / 2;
 
   tft.setTextDatum(TL_DATUM);
   tft.setTextColor(theme.muted, theme.bg);
-  tft.drawString("ORIENTATION", 12, top - 16, 2);
+  tft.drawString("ORIENTATION", 12, top - 14, 2);
 
   for (int i = 0; i < 4; i++) {
     const int col = i % 2;
@@ -68,15 +93,15 @@ void settingsDraw(TFT_eSPI &tft, const AppSettings &settings) {
     tft.drawString(rotationName(i), x + w / 2, y + h / 2, 2);
   }
 
-  const int themeTop = top + 2 * (h + gap) + 18;
+  const int themesY = themeTop(tft);
   tft.setTextDatum(TL_DATUM);
   tft.setTextColor(theme.muted, theme.bg);
-  tft.drawString("THEME", 12, themeTop - 16, 2);
+  tft.drawString("THEME", 12, themesY - 14, 2);
   for (int i = 0; i < kThemeCount; i++) {
     const int col = i % 2;
     const int row = i / 2;
     const int x = 12 + col * (w + gap);
-    const int y = themeTop + row * (h + gap);
+    const int y = themesY + row * (h + gap);
     const Theme &choice = themeAt(i);
     const bool on = settings.theme == i;
     tft.fillRoundRect(x, y, w, h, 4, on ? choice.accent : choice.bar);
@@ -85,16 +110,20 @@ void settingsDraw(TFT_eSPI &tft, const AppSettings &settings) {
     tft.drawString(choice.name, x + w / 2, y + h / 2, 2);
   }
 
-  tft.fillRoundRect(12, tft.height() - h - 8, tft.width() - 24, h, 4, theme.accent);
+  const int y = actionY(tft);
+  tft.fillRoundRect(12, y, w, h, 4, restartArmed ? TFT_RED : TFT_MAROON);
+  tft.fillRoundRect(12 + w + gap, y, w, h, 4, theme.accent);
   tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(TFT_WHITE, restartArmed ? TFT_RED : TFT_MAROON);
+  tft.drawString(restartArmed ? "CONFIRM" : "RESTART", 12 + w / 2, y + h / 2, 2);
   tft.setTextColor(theme.bg, theme.accent);
-  tft.drawString("BACK", tft.width() / 2, tft.height() - h / 2 - 8, 2);
+  tft.drawString("BACK", 12 + w + gap + w / 2, y + h / 2, 2);
 }
 
 int settingsHitRotation(TFT_eSPI &tft, int x, int y) {
   const int top = buttonTop(tft);
   const int h = buttonH(tft);
-  const int gap = 6;
+  const int gap = buttonGap(tft);
   const int w = (tft.width() - 24 - gap) / 2;
   for (int i = 0; i < 4; i++) {
     const int bx = 12 + (i % 2) * (w + gap);
@@ -107,14 +136,13 @@ int settingsHitRotation(TFT_eSPI &tft, int x, int y) {
 }
 
 int settingsHitTheme(TFT_eSPI &tft, int x, int y) {
-  const int top = buttonTop(tft);
   const int h = buttonH(tft);
-  const int gap = 6;
+  const int gap = buttonGap(tft);
   const int w = (tft.width() - 24 - gap) / 2;
-  const int themeTop = top + 2 * (h + gap) + 18;
+  const int themesY = themeTop(tft);
   for (int i = 0; i < kThemeCount; i++) {
     const int bx = 12 + (i % 2) * (w + gap);
-    const int by = themeTop + (i / 2) * (h + gap);
+    const int by = themesY + (i / 2) * (h + gap);
     if (x >= bx && x <= bx + w && y >= by && y <= by + h) {
       return i;
     }
@@ -122,7 +150,19 @@ int settingsHitTheme(TFT_eSPI &tft, int x, int y) {
   return -1;
 }
 
+bool settingsHitRestart(TFT_eSPI &tft, int x, int y) {
+  const int h = buttonH(tft);
+  const int gap = buttonGap(tft);
+  const int w = (tft.width() - 24 - gap) / 2;
+  const int by = actionY(tft);
+  return x >= 12 && x <= 12 + w && y >= by && y <= by + h;
+}
+
 bool settingsHitBack(TFT_eSPI &tft, int x, int y) {
   const int h = buttonH(tft);
-  return x >= 12 && x <= tft.width() - 12 && y >= tft.height() - h - 8 && y <= tft.height() - 8;
+  const int gap = buttonGap(tft);
+  const int w = (tft.width() - 24 - gap) / 2;
+  const int bx = 12 + w + gap;
+  const int by = actionY(tft);
+  return x >= bx && x <= bx + w && y >= by && y <= by + h;
 }
