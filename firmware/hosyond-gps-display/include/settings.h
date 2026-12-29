@@ -10,6 +10,8 @@ struct AppSettings {
 
 void settingsLoad(AppSettings &settings);
 void settingsSave(const AppSettings &settings);
+bool settingsLoadSd(AppSettings &settings);
+bool settingsSaveSd(const AppSettings &settings);
 void settingsDraw(TFT_eSPI &tft, const AppSettings &settings, bool restartArmed);
 int settingsHitRotation(TFT_eSPI &tft, int x, int y);
 int settingsHitTheme(TFT_eSPI &tft, int x, int y);

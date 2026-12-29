@@ -1,6 +1,7 @@
 #include "settings.h"
 
 #include <Preferences.h>
+#include <SD.h>
 
 #include "theme.h"
 
@@ -50,6 +51,47 @@ void settingsSave(const AppSettings &settings) {
   prefs.putUChar("rot", settings.rotation & 3);
   prefs.putUChar("theme", static_cast<uint8_t>(themeClamp(settings.theme)));
   prefs.end();
+}
+
+bool settingsLoadSd(AppSettings &settings) {
+  File file = SD.open("/settings.cfg", FILE_READ);
+  if (!file) {
+    return false;
+  }
+  bool haveRot = false;
+  bool haveTheme = false;
+  AppSettings loaded = settings;
+  while (file.available()) {
+    String line = file.readStringUntil('\n');
+    line.trim();
+    if (line.startsWith("rotation=")) {
+      loaded.rotation = static_cast<uint8_t>(line.substring(9).toInt()) & 3;
+      haveRot = true;
+    } else if (line.startsWith("theme=")) {
+      loaded.theme = static_cast<uint8_t>(themeClamp(line.substring(6).toInt()));
+      haveTheme = true;
+    }
+  }
+  file.close();
+  if (!haveRot && !haveTheme) {
+    return false;
+  }
+  settings = loaded;
+  return true;
+}
+
+bool settingsSaveSd(const AppSettings &settings) {
+  if (SD.exists("/settings.cfg")) {
+    SD.remove("/settings.cfg");
+  }
+  File file = SD.open("/settings.cfg", FILE_WRITE);
+  if (!file) {
+    return false;
+  }
+  file.printf("rotation=%u\n", settings.rotation & 3);
+  file.printf("theme=%u\n", static_cast<unsigned>(themeClamp(settings.theme)));
+  file.close();
+  return true;
 }
 
 const char *rotationName(uint8_t rotation) {
