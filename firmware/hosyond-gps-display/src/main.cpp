@@ -11,9 +11,11 @@
 #include "mapview.h"
 #include "pins.h"
 #include "settings.h"
+#include "splash.h"
 #include "theme.h"
 #include "touch_input.h"
 #include "track.h"
+#include "wifiscan.h"
 
 namespace {
 
@@ -127,6 +129,10 @@ void pumpGps() {
 
 bool landscape() { return tft.width() >= tft.height(); }
 
+int speedPaneLeft() { return wifiPaneWidth(tft); }
+int speedPaneWidth() { return tft.width() - speedPaneLeft(); }
+int speedPaneCenter() { return speedPaneLeft() + speedPaneWidth() / 2; }
+
 #if !defined(BOARD_CYD)
 struct SpeedPaint {
   uint16_t bg;
@@ -164,7 +170,7 @@ int hosyondSpeedScale() {
   tft.setTextSize(2);
   const int wide = tft.textWidth("888", 8);
   tft.setTextSize(1);
-  return wide <= tft.width() ? 2 : 1;
+  return wide <= speedPaneWidth() ? 2 : 1;
 }
 
 int hosyondMphY() { return landscape() ? 190 : 248; }
@@ -173,9 +179,10 @@ int hosyondMphY() { return landscape() ? 190 : 248; }
 void drawChrome() {
   const Theme &theme = themeAt(settings.theme);
   tft.fillScreen(theme.bg);
+  wifiScanDraw(tft);
   tft.setTextDatum(TC_DATUM);
   tft.setTextColor(theme.muted, theme.bg);
-  tft.drawString("GPS SPEED", tft.width() / 2, 6, landscape() ? 4 : 2);
+  tft.drawString("GPS SPEED", speedPaneCenter(), 6, landscape() ? 4 : 2);
 
   const int btnW = landscape() ? 64 : 52;
   const int btnH = 22;
@@ -189,7 +196,7 @@ void drawChrome() {
 
   tft.setTextDatum(TC_DATUM);
   tft.setTextColor(theme.fg, theme.bg);
-  tft.drawString("mph", tft.width() / 2, landscape() ? 126 : 156, 2);
+  tft.drawString("mph", speedPaneCenter(), landscape() ? 126 : 156, 2);
   chromeDrawn = true;
 }
 
@@ -197,9 +204,10 @@ void drawChrome() {
 void drawHosyondChrome(const UiSnapshot &snap) {
   const SpeedPaint paint = hosyondSpeedPaint(snap.state, snap.mph);
   tft.fillScreen(paint.bg);
+  wifiScanDraw(tft);
   tft.setTextDatum(TC_DATUM);
   tft.setTextColor(paint.muted, paint.bg);
-  tft.drawString("GPS SPEED", tft.width() / 2, 6, landscape() ? 4 : 2);
+  tft.drawString("GPS SPEED", speedPaneCenter(), 6, landscape() ? 4 : 2);
 
   const int btnW = landscape() ? 64 : 52;
   const int btnH = 22;
@@ -213,7 +221,7 @@ void drawHosyondChrome(const UiSnapshot &snap) {
 
   tft.setTextDatum(TC_DATUM);
   tft.setTextColor(paint.fg, paint.bg);
-  tft.drawString("mph", tft.width() / 2, hosyondMphY(), 4);
+  tft.drawString("mph", speedPaneCenter(), hosyondMphY(), 4);
   chromeDrawn = true;
 }
 #endif
@@ -221,27 +229,27 @@ void drawHosyondChrome(const UiSnapshot &snap) {
 void drawStatus(GpsState state) {
   const uint16_t color = statusColor(state);
   const int y = tft.height() - 28;
-  tft.fillRect(0, y, tft.width(), 28, color);
+  tft.fillRect(speedPaneLeft(), y, speedPaneWidth(), 28, color);
   tft.setTextDatum(MC_DATUM);
   tft.setTextColor(TFT_BLACK, color);
-  tft.drawString(statusText(state), tft.width() / 2, y + 14, 2);
+  tft.drawString(statusText(state), speedPaneCenter(), y + 14, 2);
 }
 
 void drawSpeed(GpsState state, int mph) {
   const Theme &theme = themeAt(settings.theme);
   const int top = 32;
   const int height = landscape() ? 90 : 116;
-  tft.fillRect(0, top, tft.width(), height, theme.bg);
+  tft.fillRect(speedPaneLeft(), top, speedPaneWidth(), height, theme.bg);
   tft.setTextDatum(MC_DATUM);
   if (state != GpsState::Fix || mph < 0) {
     tft.setTextColor(TFT_RED, theme.bg);
-    tft.drawString("--", tft.width() / 2, top + height / 2, landscape() ? 8 : 7);
+    tft.drawString("--", speedPaneCenter(), top + height / 2, landscape() ? 8 : 7);
     return;
   }
   tft.setTextColor(theme.fg, theme.bg);
   char buf[8];
   snprintf(buf, sizeof(buf), "%d", mph);
-  tft.drawString(buf, tft.width() / 2, top + height / 2, landscape() ? 8 : 7);
+  tft.drawString(buf, speedPaneCenter(), top + height / 2, landscape() ? 8 : 7);
 }
 
 #if !defined(BOARD_CYD)
@@ -249,19 +257,19 @@ void drawHosyondSpeed(GpsState state, int mph) {
   const SpeedPaint paint = hosyondSpeedPaint(state, mph);
   const int top = 32;
   const int height = hosyondMphY() - top - 8;
-  tft.fillRect(0, top, tft.width(), height, paint.bg);
+  tft.fillRect(speedPaneLeft(), top, speedPaneWidth(), height, paint.bg);
   tft.setTextDatum(MC_DATUM);
   tft.setTextSize(hosyondSpeedScale());
   if (state != GpsState::Fix || mph < 0) {
     tft.setTextColor(TFT_RED, paint.bg);
-    tft.drawString("--", tft.width() / 2, top + height / 2, 8);
+    tft.drawString("--", speedPaneCenter(), top + height / 2, 8);
     tft.setTextSize(1);
     return;
   }
   tft.setTextColor(paint.fg, paint.bg);
   char buf[8];
   snprintf(buf, sizeof(buf), "%d", mph);
-  tft.drawString(buf, tft.width() / 2, top + height / 2, 8);
+  tft.drawString(buf, speedPaneCenter(), top + height / 2, 8);
   tft.setTextSize(1);
 }
 #endif
@@ -288,42 +296,45 @@ void drawMetrics(const UiSnapshot &snap) {
   }
 
   const int y = tft.height() - 96;
-  tft.fillRect(0, y, tft.width(), 36, theme.bg);
+  const int left = speedPaneLeft();
+  tft.fillRect(left, y, speedPaneWidth(), 36, theme.bg);
   tft.setTextDatum(TL_DATUM);
   tft.setTextColor(theme.muted, theme.bg);
-  const int col = tft.width() / 3;
-  tft.drawString("SATS", 8, y, 2);
-  tft.drawString("HDG", col + 8, y, 2);
-  tft.drawString("ALT", 2 * col + 8, y, 2);
+  const int col = speedPaneWidth() / 3;
+  tft.drawString("SATS", left + 6, y, 2);
+  tft.drawString("HDG", left + col + 6, y, 2);
+  tft.drawString("ALT", left + 2 * col + 6, y, 2);
   const uint16_t valueColor = (snap.state == GpsState::Fix) ? theme.fg : TFT_ORANGE;
   tft.setTextColor(snap.sats < 0 ? TFT_ORANGE : valueColor, theme.bg);
-  tft.drawString(sats, 8, y + 16, 2);
+  tft.drawString(sats, left + 6, y + 16, 2);
   tft.setTextColor(snap.heading < 0 ? TFT_ORANGE : valueColor, theme.bg);
-  tft.drawString(heading, col + 8, y + 16, 2);
+  tft.drawString(heading, left + col + 6, y + 16, 2);
   tft.setTextColor(snap.altitudeFt == INT32_MIN ? TFT_ORANGE : valueColor, theme.bg);
-  tft.drawString(alt, 2 * col + 8, y + 16, 2);
+  tft.drawString(alt, left + 2 * col + 6, y + 16, 2);
 }
 
 void drawLatLon(const UiSnapshot &snap, uint16_t bg, uint16_t fg, uint16_t muted) {
   char line[40];
   if (snap.havePos) {
-    if (tft.width() >= 300) {
+    if (speedPaneWidth() >= 280) {
       snprintf(line, sizeof(line), "LAT %.6f  LON %.6f", snap.lat, snap.lon);
-    } else {
+    } else if (speedPaneWidth() >= 180) {
       snprintf(line, sizeof(line), "%.5f  %.5f", snap.lat, snap.lon);
+    } else {
+      snprintf(line, sizeof(line), "%.4f %.4f", snap.lat, snap.lon);
     }
   } else {
-    snprintf(line, sizeof(line), "LAT --  LON --");
+    snprintf(line, sizeof(line), speedPaneWidth() >= 180 ? "LAT --  LON --" : "--  --");
   }
 #if defined(BOARD_CYD)
   const int y = tft.height() - 56;
 #else
   const int y = tft.height() - 62;
 #endif
-  tft.fillRect(0, y, tft.width(), 24, bg);
+  tft.fillRect(speedPaneLeft(), y, speedPaneWidth(), 24, bg);
   tft.setTextDatum(MC_DATUM);
   tft.setTextColor(snap.havePos ? fg : muted, bg);
-  tft.drawString(line, tft.width() / 2, y + 12, 2);
+  tft.drawString(line, speedPaneCenter(), y + 12, 2);
 }
 
 #if !defined(BOARD_CYD)
@@ -349,17 +360,18 @@ void drawHosyondMetrics(const UiSnapshot &snap) {
   }
 
   const int y = tft.height() - 98;
-  tft.fillRect(0, y, tft.width(), 32, paint.bg);
+  const int left = speedPaneLeft();
+  tft.fillRect(left, y, speedPaneWidth(), 32, paint.bg);
   tft.setTextDatum(TL_DATUM);
   tft.setTextColor(paint.muted, paint.bg);
-  const int col = tft.width() / 3;
-  tft.drawString("SATS", 8, y, 2);
-  tft.drawString("HDG", col + 8, y, 2);
-  tft.drawString("ALT", 2 * col + 8, y, 2);
+  const int col = speedPaneWidth() / 3;
+  tft.drawString("SATS", left + 6, y, 2);
+  tft.drawString("HDG", left + col + 6, y, 2);
+  tft.drawString("ALT", left + 2 * col + 6, y, 2);
   tft.setTextColor(paint.fg, paint.bg);
-  tft.drawString(sats, 8, y + 16, 2);
-  tft.drawString(heading, col + 8, y + 16, 2);
-  tft.drawString(alt, 2 * col + 8, y + 16, 2);
+  tft.drawString(sats, left + 6, y + 16, 2);
+  tft.drawString(heading, left + col + 6, y + 16, 2);
+  tft.drawString(alt, left + 2 * col + 6, y + 16, 2);
 }
 #endif
 
@@ -527,6 +539,9 @@ void handleTouch(const UiSnapshot &snap) {
       if (!mapBtn) {
         settingsReturn = Screen::Speed;
       }
+    } else if (wifiScanHitRescan(tft, x, y)) {
+      wifiScanStart();
+      wifiScanDraw(tft);
     }
     return;
   }
@@ -616,20 +631,26 @@ void setup() {
 
   tft.init();
   applyDisplaySettings();
+  splashShow(tft);
   mapSetPump(pumpGps);
 
   mountSd();
   trackBegin(sdOk);
+  wifiScanBegin();
 
   showSpeedScreen(readSnapshot());
 }
 
 void loop() {
   pumpGps();
+  const bool wifiUpdated = wifiScanPoll();
   const UiSnapshot snap = readSnapshot();
   applyLed(snap.state);
   handleTouch(snap);
   handleBootButton(snap);
+  if (wifiUpdated && screen == Screen::Speed) {
+    wifiScanDraw(tft);
+  }
 
   const uint32_t now = millis();
   if (now - lastUiMs < kUiPeriodMs) {

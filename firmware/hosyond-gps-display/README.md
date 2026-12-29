@@ -5,7 +5,7 @@ Firmware for an ATGM336H GPS and either:
 - Hosyond 4.0" 320x480 touch display, ESP32-32E, ST7796S
 - ESP32-2432S028 2.8" 240x320 touch display, ILI9341
 
-The speed screen shows mph, fix status, satellites, heading, and altitude. The map screen shows the current position and the recorded track, with optional offline tiles from the microSD card. Settings stores screen orientation and color theme across reboot.
+On boot the board shows a short full-screen splash in the current orientation, then opens the speed screen. The speed screen shows mph, fix status, satellites, heading, altitude, and latitude/longitude. A WiFi section on the left scans nearby networks. The map screen shows the current position and the recorded track, with optional offline tiles from the microSD card. Settings stores screen orientation and color theme across reboot.
 
 This folder is separate from WinTool. WinTool is unchanged.
 
@@ -81,6 +81,14 @@ Changing orientation runs touch calibration again for that rotation.
 
 **RESTART** is on the SET screen. The first tap changes it to **CONFIRM**. A second tap on **CONFIRM** restarts the board. Tapping **BACK**, another setting, or waiting 4 seconds cancels the restart.
 
+## Startup image
+
+The boot splash is drawn in `src/splash.cpp`. To replace it with a custom RGB565 image, set `SPLASH_USE_BITMAP` to `1` in `include/splash_image.h` and replace `kSplashWidth`, `kSplashHeight`, and `kSplashPixels`. The splash uses the saved orientation and stays up for about 2 seconds.
+
+## WiFi scan
+
+The speed screen has a WiFi section on the left. It scans nearby networks and lists SSID and signal strength. It does not connect. Tap **SCAN** to scan again. While a scan is running the button shows **WAIT**.
+
 ## Screens
 
 The layout follows the current orientation. Landscape is 480x320 on the 4.0" board and 320x240 on the 2.8" board.
@@ -102,6 +110,7 @@ The layout follows the current orientation. Landscape is 480x320 on the 4.0" boa
 - **HEADING**: course in degrees while moving at 1 mph or more, otherwise `--`
 - **ALT**: altitude in feet, or `--`
 - **LAT** and **LON**: current latitude and longitude, or `--` without a fix
+- WiFi scan results on the left: SSID and signal strength
 - **MAP** and **SET** buttons in the top-right corner
 
 ### Map and track
