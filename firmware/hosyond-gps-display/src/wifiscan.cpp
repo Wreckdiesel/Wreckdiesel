@@ -5,9 +5,11 @@
 #include <cstdio>
 #include <cstring>
 
+#include "theme.h"
+
 namespace {
 
-constexpr int kMaxNets = 12;
+constexpr int kMaxNets = 16;
 
 struct Net {
   char ssid[33];
@@ -19,7 +21,9 @@ int netCount = 0;
 bool scanning = false;
 bool started = false;
 
-int scanBtnH(TFT_eSPI &tft) { return tft.height() >= 300 ? 24 : 20; }
+int buttonH(TFT_eSPI &tft) { return tft.height() >= 300 ? 28 : 24; }
+int buttonY(TFT_eSPI &tft) { return tft.height() - buttonH(tft) - 8; }
+int buttonW(TFT_eSPI &tft) { return (tft.width() - 24 - 8) / 2; }
 
 void sortNets() {
   for (int i = 0; i < netCount; i++) {
@@ -65,16 +69,6 @@ void fitSsid(TFT_eSPI &tft, char *text, int maxW) {
 
 }  // namespace
 
-int wifiPaneWidth(TFT_eSPI &tft) {
-  if (tft.width() >= 400) {
-    return 156;
-  }
-  if (tft.width() >= 300) {
-    return 118;
-  }
-  return 92;
-}
-
 void wifiScanBegin() {
   WiFi.mode(WIFI_STA);
   WiFi.disconnect(true, true);
@@ -111,55 +105,67 @@ bool wifiScanPoll() {
 
 bool wifiScanBusy() { return scanning; }
 
-void wifiScanDraw(TFT_eSPI &tft) {
-  const int pane = wifiPaneWidth(tft);
-  const int btnH = scanBtnH(tft);
-  tft.fillRect(0, 0, pane, tft.height(), 0x10A2);
-  tft.drawFastVLine(pane - 1, 0, tft.height(), TFT_DARKGREY);
-
+void wifiScanDraw(TFT_eSPI &tft, uint8_t themeIndex) {
+  const Theme &theme = themeAt(themeIndex);
+  tft.fillScreen(theme.bg);
   tft.setTextDatum(TC_DATUM);
-  tft.setTextColor(TFT_WHITE, 0x10A2);
-  tft.drawString("WIFI", pane / 2, 6, 2);
+  tft.setTextColor(theme.fg, theme.bg);
+  tft.drawString("WIFI", tft.width() / 2, 6, tft.height() >= 300 ? 4 : 2);
 
-  const int btnY = 26;
-  tft.fillRoundRect(6, btnY, pane - 12, btnH, 4, TFT_NAVY);
-  tft.setTextDatum(MC_DATUM);
-  tft.setTextColor(TFT_WHITE, TFT_NAVY);
-  tft.drawString(scanning ? "WAIT" : "SCAN", pane / 2, btnY + btnH / 2, 2);
-
-  int y = btnY + btnH + 8;
+  const int listTop = tft.height() >= 300 ? 40 : 30;
+  const int listBottom = buttonY(tft) - 6;
   tft.setTextDatum(TL_DATUM);
   if (scanning) {
-    tft.setTextColor(TFT_CYAN, 0x10A2);
-    tft.drawString("SCANNING", 6, y, 2);
-    return;
-  }
-  if (netCount <= 0) {
-    tft.setTextColor(TFT_ORANGE, 0x10A2);
-    tft.drawString("NO NETS", 6, y, 2);
-    return;
+    tft.setTextColor(TFT_CYAN, theme.bg);
+    tft.drawString("SCANNING", 12, listTop, 2);
+  } else if (netCount <= 0) {
+    tft.setTextColor(TFT_ORANGE, theme.bg);
+    tft.drawString("NO NETS", 12, listTop, 2);
+  } else {
+    const int rowH = tft.height() >= 300 ? 28 : 22;
+    const int maxRows = (listBottom - listTop) / rowH;
+    const int rows = netCount < maxRows ? netCount : maxRows;
+    int y = listTop;
+    for (int i = 0; i < rows; i++) {
+      char ssid[33];
+      strncpy(ssid, nets[i].ssid, sizeof(ssid) - 1);
+      ssid[sizeof(ssid) - 1] = '\0';
+      fitSsid(tft, ssid, tft.width() - 96);
+      tft.setTextColor(theme.fg, theme.bg);
+      tft.drawString(ssid, 12, y, 2);
+      char rssi[16];
+      snprintf(rssi, sizeof(rssi), "%d dBm", nets[i].rssi);
+      tft.setTextDatum(TR_DATUM);
+      tft.setTextColor(TFT_CYAN, theme.bg);
+      tft.drawString(rssi, tft.width() - 12, y, 2);
+      tft.setTextDatum(TL_DATUM);
+      y += rowH;
+    }
   }
 
-  const int rowH = tft.height() >= 300 ? 28 : 22;
-  const int maxRows = (tft.height() - y - 4) / rowH;
-  const int rows = netCount < maxRows ? netCount : maxRows;
-  for (int i = 0; i < rows; i++) {
-    char ssid[33];
-    strncpy(ssid, nets[i].ssid, sizeof(ssid) - 1);
-    ssid[sizeof(ssid) - 1] = '\0';
-    fitSsid(tft, ssid, pane - 12);
-    tft.setTextColor(TFT_WHITE, 0x10A2);
-    tft.drawString(ssid, 6, y, 2);
-    char rssi[12];
-    snprintf(rssi, sizeof(rssi), "%d dBm", nets[i].rssi);
-    tft.setTextColor(TFT_CYAN, 0x10A2);
-    tft.drawString(rssi, 6, y + 12, 1);
-    y += rowH;
-  }
+  const int y = buttonY(tft);
+  const int h = buttonH(tft);
+  const int w = buttonW(tft);
+  tft.fillRoundRect(12, y, w, h, 4, TFT_NAVY);
+  tft.fillRoundRect(12 + w + 8, y, w, h, 4, theme.accent);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(TFT_WHITE, TFT_NAVY);
+  tft.drawString(scanning ? "WAIT" : "SCAN", 12 + w / 2, y + h / 2, 2);
+  tft.setTextColor(theme.bg, theme.accent);
+  tft.drawString("BACK", 12 + w + 8 + w / 2, y + h / 2, 2);
 }
 
-bool wifiScanHitRescan(TFT_eSPI &tft, int x, int y) {
-  const int pane = wifiPaneWidth(tft);
-  const int btnH = scanBtnH(tft);
-  return x >= 6 && x <= pane - 6 && y >= 26 && y <= 26 + btnH;
+bool wifiScanHitScan(TFT_eSPI &tft, int x, int y) {
+  const int by = buttonY(tft);
+  const int h = buttonH(tft);
+  const int w = buttonW(tft);
+  return x >= 12 && x <= 12 + w && y >= by && y <= by + h;
+}
+
+bool wifiScanHitBack(TFT_eSPI &tft, int x, int y) {
+  const int by = buttonY(tft);
+  const int h = buttonH(tft);
+  const int w = buttonW(tft);
+  const int bx = 12 + w + 8;
+  return x >= bx && x <= bx + w && y >= by && y <= by + h;
 }

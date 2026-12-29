@@ -5,7 +5,7 @@ Firmware for an ATGM336H GPS and either:
 - Hosyond 4.0" 320x480 touch display, ESP32-32E, ST7796S
 - ESP32-2432S028 2.8" 240x320 touch display, ILI9341
 
-On boot the board shows a short full-screen splash in the current orientation, then opens the speed screen. The speed screen shows mph, fix status, satellites, heading, altitude, and latitude/longitude. A WiFi section on the left scans nearby networks. The map screen shows the current position and the recorded track, with optional offline tiles from the microSD card. Settings stores screen orientation and color theme across reboot.
+On boot the board shows a short full-screen splash in the current orientation, then opens the speed screen. The speed screen shows mph, fix status, satellites, heading, altitude, and latitude/longitude. Tap **WIFI** for a scan-only network list. The map screen shows the current position and the recorded track, with optional offline tiles from the microSD card. Settings stores screen orientation and color theme on the board and on the SD card.
 
 This folder is separate from WinTool. WinTool is unchanged.
 
@@ -61,7 +61,14 @@ The UART header is UART0, the same serial port used by the onboard CH340 USB-ser
 
 ## Settings
 
-Tap **SET** on the speed screen or the map screen. Tap **BACK** to return. Choices are saved on the board and restored after reboot.
+Tap **SET** on the speed screen or the map screen. Tap **BACK** to return. Choices are saved in Preferences on the board and, when a microSD card is present, in `/settings.cfg`. On boot the firmware loads Preferences first, then `/settings.cfg` if that file is present, so a reflash that wipes Preferences can still restore orientation and theme from the card. If no SD card is present, boot continues with Preferences. `/settings.cfg` stores:
+
+```
+rotation=1
+theme=0
+```
+
+`rotation` is 0 portrait, 1 landscape, 2 portrait flip, 3 landscape flip. `theme` is 0 night, 1 day, 2 amber, 3 ocean. Saving settings does not change `/track.csv` or `/track.gpx`.
 
 Orientation:
 
@@ -87,7 +94,7 @@ The boot splash is drawn in `src/splash.cpp`. To replace it with a custom RGB565
 
 ## WiFi scan
 
-The speed screen has a WiFi section on the left. It scans nearby networks and lists SSID and signal strength. It does not connect. Tap **SCAN** to scan again. While a scan is running the button shows **WAIT**.
+Tap **WIFI** on the speed screen to open the WiFi screen. It scans nearby networks and lists SSID and signal strength. It does not connect. Tap **SCAN** to scan again. While a scan is running the button shows **WAIT**. Tap **BACK** or the BOOT button to return to the speed screen.
 
 ## Screens
 
@@ -110,12 +117,11 @@ The layout follows the current orientation. Landscape is 480x320 on the 4.0" boa
 - **HEADING**: course in degrees while moving at 1 mph or more, otherwise `--`
 - **ALT**: altitude in feet, or `--`
 - **LAT** and **LON**: current latitude and longitude, or `--` without a fix
-- WiFi scan results on the left: SSID and signal strength
-- **MAP** and **SET** buttons in the top-right corner
+- **WIFI**, **MAP**, and **SET** buttons in the top-right corner
 
 ### Map and track
 
-Tap **MAP** to open the map. Tap **SPEED** to return. The BOOT button also switches screens.
+Tap **MAP** to open the map. Tap **SPEED** to return. Tap **WIFI** to open the WiFi screen. The BOOT button switches between speed and map, and returns from WiFi or settings.
 
 The map follows the current GPS position. A cyan dot is the current position. The yellow line is the recorded track. The track records in RAM while the board has a fix, even with no SD card and no map tiles. Without tiles, the map uses a plain grid and still draws the position and track.
 
