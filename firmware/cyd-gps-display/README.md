@@ -26,33 +26,35 @@ Confirm the print on the back of the panel. If it says ESP32-2432S028 or ESP32-2
 
 ## GPS wiring
 
-GPS uses UART2 on the free CN1 pins so USB flashing and the serial monitor stay available.
+GPS uses UART0 on the P1 TX/RX header. GPIO1 is TX and GPIO3 is RX.
 
-| CN1 | ESP32 | Connect to GPS |
+| P1 | ESP32 | Connect to GPS |
 | --- | --- | --- |
-| GPIO22 | UART2 RX | TX |
-| GPIO27 | UART2 TX | RX (optional) |
+| TX | GPIO1, UART0 TX | RX (optional) |
+| RX | GPIO3, UART0 RX | TX |
 | GND | GND | GND |
-| 3V3 | 3.3 V | VCC if the module accepts 3.3 V |
+| VIN | 5 V | VCC if the module needs 5 V |
 
 Receive-only is enough: GPS **TX**, **VCC**, and **GND**.
 
-- GPS **TX** to board **GPIO22**
-- GPS **RX** to board **GPIO27** (optional)
+- GPS **TX** to board **RX** / GPIO3
+- GPS **RX** to board **TX** / GPIO1 (optional)
 - GPS **GND** to board **GND**
-- GPS **VCC** to **3V3** on CN1, or to 5 V / VIN if the breakout needs 5 V
+- GPS **VCC** to **VIN** on P1, or to 3.3 V if the breakout accepts 3.3 V
 
-GPIO22 is also on the P3 connector. Use P3 GPIO22 if your CN1 pad is marked **NC**. Early CYD revisions left CN1 GPIO22 unconnected.
-
-Do not wire GPS to:
-
-- P1 TX/RX (GPIO1 / GPIO3): shared with USB serial
-- GPIO21: TFT backlight
-- TFT, touch, SD, or RGB LED pins
+Do not wire GPS to GPIO21 (TFT backlight) or to the TFT, touch, SD, or RGB LED pins.
 
 UART is 9600 baud, 8N1, NMEA. Logic is 3.3 V. Many NEO breakouts take 5 V on VCC and still use 3.3 V UART.
 
 A cold start outdoors can take 30 seconds or more. The antenna needs a view of the sky.
+
+## USB serial conflict
+
+GPIO1 and GPIO3 are the USB serial pins on this CYD. The P1 header is UART0, the same port used by the onboard CH340 USB-serial chip.
+
+- Unplug the GPS, or at least GPS TX, before flashing or using the USB serial monitor.
+- After flashing, the board can stay on USB for power. If the screen stays on **WAITING**, close the USB serial monitor, or power the board with no serial session open.
+- This firmware does not print debug text on UART0. Those bytes would go to the GPS RX pin and the USB chip.
 
 ## Screen
 
@@ -72,8 +74,6 @@ Tap the **mph** / **km/h** button, or press **BOOT**, to change speed units. Tou
 
 The RGB LED is red while waiting, yellow with no fix, and green with a fix.
 
-USB serial at 115200 baud prints a boot line. GPS data stays on UART2.
-
 ## Pins used
 
 | Signal | GPIO |
@@ -83,13 +83,13 @@ USB serial at 115200 baud prints a boot line. GPS data stays on UART2.
 | LCD reset | not connected (`-1`) |
 | Backlight | 21, active high |
 | Touch CLK / MOSI / MISO / CS / IRQ | 25 / 32 / 39 / 33 / 36 |
-| GPS RX / TX | 22 / 27, UART2 on CN1 |
+| GPS RX / TX | 3 / 1, UART0 on P1 |
 | RGB LED R / G / B | 4 / 16 / 17 |
 | BOOT | 0 |
 
 ## Build
 
-Install [PlatformIO](https://platformio.org/). From this folder:
+Install [PlatformIO](https://platformio.org/). Unplug the GPS first. From this folder:
 
 ```bash
 pio run
@@ -103,7 +103,7 @@ pio run -d ../hosyond-gps-display
 
 ## Flash the .bin files
 
-Prebuilt images live in `dist/`.
+Unplug the GPS first. Prebuilt images live in `dist/`.
 
 Merged image, write at `0x0`:
 

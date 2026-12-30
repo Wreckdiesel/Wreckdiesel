@@ -25,7 +25,6 @@ constexpr int kTouchZMin = 200;
 
 TFT_eSPI tft;
 TinyGPSPlus gps;
-HardwareSerial gpsSerial(2);
 XPT2046_Touchscreen touch(PIN_TOUCH_CS, PIN_TOUCH_IRQ);
 
 enum class GpsState { Waiting, NoFix, Fix };
@@ -98,8 +97,8 @@ uint16_t statusColor(GpsState state) {
 }
 
 void pumpGps() {
-  while (gpsSerial.available() > 0) {
-    const char c = static_cast<char>(gpsSerial.read());
+  while (Serial.available() > 0) {
+    const char c = static_cast<char>(Serial.read());
     gps.encode(c);
     lastCharMs = millis();
   }
@@ -272,7 +271,7 @@ void drawMetrics(const UiSnapshot &snap) {
   tft.setTextDatum(TL_DATUM);
   tft.setTextColor(TFT_DARKGREY, TFT_BLACK);
   if (snap.state == GpsState::Waiting) {
-    tft.drawString("No NMEA on GPIO22. Screen works without GPS.", 8, 216, 2);
+    tft.drawString("No NMEA on GPIO3. Screen works without GPS.", 8, 216, 2);
   } else if (snap.state == GpsState::NoFix) {
     tft.drawString("NMEA arriving. Waiting for a location fix.", 8, 216, 2);
   } else {
@@ -329,11 +328,10 @@ void handleBootButton() {
 }  // namespace
 
 void setup() {
-  Serial.begin(115200);
-  Serial.println("CYD GPS display");
-
-  gpsSerial.setRxBufferSize(1024);
-  gpsSerial.begin(GPS_BAUD, SERIAL_8N1, PIN_GPS_RX, PIN_GPS_TX);
+  // UART0 is the GPS port: RX GPIO3, TX GPIO1. Do not print debug text;
+  // the P1 header is shared with the CH340 USB-serial chip.
+  Serial.setRxBufferSize(1024);
+  Serial.begin(GPS_BAUD, SERIAL_8N1, PIN_GPS_RX, PIN_GPS_TX);
 
   pinMode(PIN_LED_R, OUTPUT);
   pinMode(PIN_LED_G, OUTPUT);

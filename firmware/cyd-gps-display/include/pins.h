@@ -5,11 +5,10 @@
 
 static constexpr int PIN_LCD_BL = 21;
 
-// GPS on UART2. CN1: GPIO22, GPIO27, GND, 3V3.
-// GPIO22 is also on P3. GPIO35 on P3 is input-only and is not used.
-// Do not use GPIO1/GPIO3 (USB UART0), GPIO21 (backlight), or the TFT/touch/SD/LED pins.
-static constexpr int PIN_GPS_RX = 22;  // ESP32 RX  <- GPS TX
-static constexpr int PIN_GPS_TX = 27;  // ESP32 TX  -> GPS RX (optional)
+// GPS on UART0, P1 TX/RX header. GPIO1 is TX, GPIO3 is RX.
+// These pins are shared with the CH340 USB-serial chip.
+static constexpr int PIN_GPS_RX = 3;  // ESP32 RX  <- GPS TX
+static constexpr int PIN_GPS_TX = 1;  // ESP32 TX  -> GPS RX (optional)
 static constexpr uint32_t GPS_BAUD = 9600;
 
 // RGB LED, common anode, active low.
