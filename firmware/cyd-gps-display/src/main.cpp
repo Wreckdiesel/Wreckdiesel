@@ -271,7 +271,7 @@ void drawMetrics(const UiSnapshot &snap) {
   tft.setTextDatum(TL_DATUM);
   tft.setTextColor(TFT_DARKGREY, TFT_BLACK);
   if (snap.state == GpsState::Waiting) {
-    tft.drawString("No NMEA on GPIO3. Screen works without GPS.", 8, 216, 2);
+    tft.drawString("No NMEA on GPIO1. Screen works without GPS.", 8, 216, 2);
   } else if (snap.state == GpsState::NoFix) {
     tft.drawString("NMEA arriving. Waiting for a location fix.", 8, 216, 2);
   } else {
@@ -328,8 +328,8 @@ void handleBootButton() {
 }  // namespace
 
 void setup() {
-  // UART0 is the GPS port: RX GPIO3, TX GPIO1. Do not print debug text;
-  // the P1 header is shared with the CH340 USB-serial chip.
+  // UART0 is the GPS port, remapped so RX is GPIO1 and TX is GPIO3.
+  // Do not print debug text; the P1 header is shared with the CH340.
   Serial.setRxBufferSize(1024);
   Serial.begin(GPS_BAUD, SERIAL_8N1, PIN_GPS_RX, PIN_GPS_TX);
 
