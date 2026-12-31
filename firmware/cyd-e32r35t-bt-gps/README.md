@@ -34,19 +34,17 @@ The phone must run a GPS-share app. The VibeGPS display connects to the phone. P
 
 ### Android
 
-Use **GPS NMEA Tether** by StephenTaylor.com:
+Use the VibeGPS Android app in `android/vibegps-nmea/`. The sideloadable APK is `android/vibegps-nmea/dist/VibeGPS.apk`.
 
-https://play.google.com/store/apps/details?id=com.stephentaylor.gpsnmeatether
+1. Install the APK and open **VibeGPS**. Allow location, Bluetooth, Nearby devices, and notifications.
+2. Tap **Start** and allow the phone to be discoverable.
+3. Leave the app running. It shows GPS fix, Bluetooth connection, and whether it is sending.
+4. On the CYD, tap **PHONE**, then **SCAN**.
+5. Tap this phone's Bluetooth name. Accept a pairing prompt on the phone if one appears.
 
-1. Install GPS NMEA Tether. Allow location, Bluetooth, and Nearby devices.
-2. Open the app and finish the connection wizard until it is listening for a Bluetooth serial connection.
-3. Leave the app running. A notification stays up while it streams.
-4. On VibeGPS, tap **PHONE**, then **SCAN**.
-5. Tap the phone's Bluetooth name in the list. Accept any pairing prompt on the phone.
+The phone listens as a Bluetooth Classic Serial Port Profile (SPP) server on UUID `00001101-0000-1000-8000-00805F9B34FB` and sends NMEA 0183 sentences GGA, RMC, VTG, and GSA. The display is the SPP client. The CYD scan list shows the phone's Bluetooth name.
 
-The phone listens as a Bluetooth Classic Serial Port Profile (SPP) server and sends NMEA 0183 sentences: GGA, RMC, VTG, GSA, GSV, and ZDA. The display is the SPP client.
-
-The free GPS NMEA Tether build is the documented Android path. Other Android apps that listen as an SPP NMEA server can work the same way if they use the standard SPP UUID.
+GPS NMEA Tether can still work if it is listening as an SPP NMEA server. The VibeGPS app is the Android path for this firmware.
 
 ### iPhone
 
