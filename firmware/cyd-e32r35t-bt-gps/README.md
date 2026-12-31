@@ -1,6 +1,6 @@
-# CYD E32R35T phone GPS display
+# VibeGPS
 
-Firmware for the 3.5" ESP32 Cheap Yellow Display **E32R35T** (320x480). The board connects to a phone over Bluetooth, reads that phone's GPS, and shows the live fix on the screen.
+VibeGPS firmware for the 3.5" ESP32 Cheap Yellow Display **E32R35T** (320x480). The board connects to a phone over Bluetooth, reads that phone's GPS, and shows the live fix on the screen. The GPS screen shows **VibeGPS** in red bold text.
 
 This folder is separate from WinTool and from `firmware/hosyond-gps-display/`. The map and track code follow that Hosyond firmware. The pin map does not: it comes from the LCDWIKI E32R35T documents.
 
@@ -30,7 +30,7 @@ No GPS module is wired. The phone is the GPS.
 
 ## Phone apps
 
-The phone must run a GPS-share app. The CYD display connects to the phone. Pairing from the phone's Bluetooth settings alone does not start the GPS stream.
+The phone must run a GPS-share app. The VibeGPS display connects to the phone. Pairing from the phone's Bluetooth settings alone does not start the GPS stream.
 
 ### Android
 
@@ -41,7 +41,7 @@ https://play.google.com/store/apps/details?id=com.stephentaylor.gpsnmeatether
 1. Install GPS NMEA Tether. Allow location, Bluetooth, and Nearby devices.
 2. Open the app and finish the connection wizard until it is listening for a Bluetooth serial connection.
 3. Leave the app running. A notification stays up while it streams.
-4. On the CYD, tap **PHONE**, then **SCAN**.
+4. On VibeGPS, tap **PHONE**, then **SCAN**.
 5. Tap the phone's Bluetooth name in the list. Accept any pairing prompt on the phone.
 
 The phone listens as a Bluetooth Classic Serial Port Profile (SPP) server and sends NMEA 0183 sentences: GGA, RMC, VTG, GSA, GSV, and ZDA. The display is the SPP client.
@@ -50,7 +50,7 @@ The free GPS NMEA Tether build is the documented Android path. Other Android app
 
 ### iPhone
 
-iPhone apps cannot offer Bluetooth Classic SPP. Use one of these BLE apps. Do not pair the iPhone from iOS Bluetooth Settings. Start the app, then connect from the CYD **PHONE** screen.
+iPhone apps cannot offer Bluetooth Classic SPP. Use one of these BLE apps. Do not pair the iPhone from iOS Bluetooth Settings. Start the app, then connect from the VibeGPS **PHONE** screen.
 
 **Share GPS: NMEA & KML** (iOS 17 or later), preferred because it sends NMEA:
 
@@ -58,8 +58,8 @@ https://apps.apple.com/us/app/share-gps-nmea-kml/id6818549866
 
 1. Install Share GPS and allow location and Bluetooth.
 2. On the GPS tab, tap **+**, choose **NMEA**, set Connection Type to **Bluetooth (BLE)**, save, then tap **Start**.
-3. Keep Share GPS open until the CYD connects. Accept a pairing prompt if the iPhone shows one.
-4. On the CYD, tap **PHONE**, then **SCAN**, then tap **ShareGPS** or the iPhone name.
+3. Keep Share GPS open until VibeGPS connects. Accept a pairing prompt if the iPhone shows one.
+4. On VibeGPS, tap **PHONE**, then **SCAN**, then tap **ShareGPS** or the iPhone name.
 
 Share GPS advertises the name `ShareGPS` and Nordic UART Service `6E400001-B5A3-F393-E0A9-E50E24DCCA9E`. The display subscribes to TX notifications on `6E400003-B5A3-F393-E0A9-E50E24DCCA9E` and parses the NMEA stream. That stream can include satellites and HDOP. iPhone satellite counts are approximate.
 
@@ -69,7 +69,7 @@ https://apps.apple.com/us/app/gps-2-ip/id408625926
 
 1. In GPS2IP settings, set Network Selection to **Bluetooth**.
 2. Turn GPS2IP on. The Bluetooth icon flashes while the iPhone advertises.
-3. On the CYD, tap **PHONE**, then **SCAN**, then tap the iPhone name.
+3. On VibeGPS, tap **PHONE**, then **SCAN**, then tap the iPhone name.
 
 GPS2IP advertises the Bluetooth Location and Navigation service `0x1819`. The display reads Location and Speed notifications for latitude, longitude, speed, heading, and elevation. That BLE path does not include satellite count or accuracy, so those fields show `--`.
 
@@ -79,6 +79,7 @@ Landscape 480x320. The first boot asks you to touch the screen corners so touch 
 
 ### GPS
 
+- **VibeGPS** in red bold text at the top of the screen
 - **LINK**: `NO PHONE`, `SCANNING`, `CONNECTING`, `CONNECTED`, or `STREAMING`, plus `ANDROID SPP`, `IPHONE NMEA`, or `IPHONE BLE`
 - Phone name, when connected
 - **LAT** and **LON** in decimal degrees, or `--`
@@ -131,4 +132,4 @@ If the upload fails, hold BOOT, tap RESET, release BOOT, and upload again. Use a
 
 ## Hardware test
 
-This firmware was compiled successfully. The E32R35T board, phone Bluetooth link, and live GPS display were not tested on hardware in this environment.
+The previous E32R35T build was flashed and confirmed working on the board. This VibeGPS title update was rebuilt into the merged `.bin`. The renamed screen was not rechecked on hardware after that rebuild.

@@ -92,8 +92,8 @@ bool writeGpx() {
     return false;
   }
   file.println("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
-  file.println("<gpx version=\"1.1\" creator=\"cyd-e32r35t-bt-gps\">");
-  file.println("<trk><name>CYD phone GPS track</name><trkseg>");
+  file.println("<gpx version=\"1.1\" creator=\"VibeGPS\">");
+  file.println("<trk><name>VibeGPS track</name><trkseg>");
   for (size_t i = 0; i < count; i++) {
     double lat = 0;
     double lon = 0;

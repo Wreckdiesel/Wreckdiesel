@@ -349,7 +349,7 @@ void finishScan() {
 
 void btBegin() {
   loadPeer();
-  classicReady = serialBt.begin("CYD-GPS", true);
+  classicReady = serialBt.begin("VibeGPS", true);
   BLEDevice::init("");
   BLEDevice::setMTU(185);
   bleReady = true;

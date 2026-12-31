@@ -268,8 +268,9 @@ void drawButton(int x, int y, int w, const char *label, uint16_t color) {
 void drawChrome() {
   tft.fillScreen(TFT_BLACK);
   tft.setTextDatum(TL_DATUM);
-  tft.setTextColor(TFT_DARKGREY, TFT_BLACK);
-  tft.drawString("PHONE GPS", 12, 8, 4);
+  tft.setTextColor(TFT_RED, TFT_BLACK);
+  tft.drawString("VibeGPS", 12, 8, 4);
+  tft.drawString("VibeGPS", 13, 8, 4);
   drawButton(300, 6, 80, "PHONE", TFT_BLUE);
   drawButton(392, 6, 80, "MAP", TFT_NAVY);
 
