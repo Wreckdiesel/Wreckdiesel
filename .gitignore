@@ -20,3 +20,8 @@ Desktop.ini
 ## PlatformIO
 .pio/
 .vscode/
+
+## Android
+.gradle/
+local.properties
+
